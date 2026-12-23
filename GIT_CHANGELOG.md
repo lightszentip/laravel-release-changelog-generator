@@ -11,6 +11,10 @@
 
 - Propose one file per unreleased entry; track composer.lock (#286)
 
+### Features
+
+- Store unreleased entries in separate files (#289)
+
 ### Miscellaneous Tasks
 
 - Update dev dependencies (psalm/plugin-phpunit, pest v5)
