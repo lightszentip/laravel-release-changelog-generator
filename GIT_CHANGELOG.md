@@ -10,6 +10,7 @@
 ### Miscellaneous Tasks
 
 - Update dev dependencies (psalm/plugin-phpunit, pest v5)
+- Update psalm plugin, release-drafter v8 and symfony/yaml (#285)
 
 ## [1.1.0] - 2026-04-24
 
