@@ -13,6 +13,8 @@ Write the tests for each group first, derived from the scenarios in the specs.
 - [ ] 2.4 Make all reading commands fail on invalid JSON with a message that names the file
 - [ ] 2.5 Stop creating empty type keys for module entries
 - [ ] 2.6 Update existing tests that expect minified JSON or empty type keys
+- [ ] 2.7 Write tests for a missing and an empty `changelog.json` in all commands
+- [ ] 2.8 Accept a missing or empty file in reading commands and create a missing file only in writing commands
 
 ## 3. Entry Files (`unreleased-files`)
 
@@ -27,9 +29,12 @@ Write the tests for each group first, derived from the scenarios in the specs.
 
 ## 4. Release (`unreleased-files`)
 
-- [ ] 4.1 Write tests for success, invalid entry file, failed write and failed deletion
+- [ ] 4.1 Write tests for success, invalid entry file, existing version, no entries, failed write (also with a custom `version_path`) and failed deletion
 - [ ] 4.2 Implement the release order from `design.md` for `changelog:release` and `changelog:set-release`
-- [ ] 4.3 Restore `version.yml` if writing `changelog.json` fails
+- [ ] 4.3 Make `FileHandler::pathVersion()` respect `version_path` and use it in `VersionHandling`
+- [ ] 4.4 Restore `version.yml` and the content in memory through `VersionHandling` if writing `changelog.json` fails
+- [ ] 4.5 Calculate the version before writing and reject existing versions
+- [ ] 4.6 Reject releases without entries and update existing tests that release an empty section
 
 ## 5. Module Entries (`module-aware-reads`)
 
@@ -37,17 +42,24 @@ Write the tests for each group first, derived from the scenarios in the specs.
 - [ ] 5.2 Move collecting and counting entries to one shared place and use it in all three commands
 - [ ] 5.3 Show modules in the text output of `changelog:show`
 - [ ] 5.4 Print the module name in both copies of `changelog-md.blade.php` (package root and `resources/views/`)
+- [ ] 5.5 Support associative modules when adding, merging, counting, showing and evaluating, without converting them
 
-## 6. MCP Server (`mcp-unreleased-files`)
+## 6. Prerelease Versions (`prerelease-versions`)
 
-- [ ] 6.1 Write tests that start the script as a process, including the comparison with `changelog:release`
-- [ ] 6.2 Replace the changelog functions in `bin/changelog-mcp` with the storage class
-- [ ] 6.3 Read `CHANGELOG_UNRELEASED_MODE` and `CHANGELOG_ALLOWED_TYPES` and add them to `.mcp.json.example`
-- [ ] 6.4 Update the tool descriptions of `add_entry`, `get_unreleased` and `create_release`
+- [ ] 6.1 Write tests for `rc` with an empty number and for both values of `prerelease`
+- [ ] 6.2 Start at 1 in `VersionCalculator::incrementPreRelease()` if the number is missing or `null`
+- [ ] 6.3 Create the version key independently of `prerelease` and omit the prerelease part only in displayed versions
 
-## 7. Documentation and Checks
+## 7. MCP Server (`mcp-unreleased-files`)
 
-- [ ] 7.1 Document `unreleased_mode`, `allowed_types`, the entry file format and the MCP variables in `README.md`
-- [ ] 7.2 Update workflow and data files in `AGENTS.md`
-- [ ] 7.3 Prepare release notes: one-time reformatting, published Blade view, changed `suggest-release` results
-- [ ] 7.4 Run `composer test`, `composer analyse`, Psalm and the code style check
+- [ ] 7.1 Write tests that start the script as a process, including the comparison with `changelog:release`, `rc` with an empty number, existing versions and releases without entries
+- [ ] 7.2 Replace the changelog functions in `bin/changelog-mcp` with the storage class
+- [ ] 7.3 Read `CHANGELOG_UNRELEASED_MODE` and `CHANGELOG_ALLOWED_TYPES` and add them to `.mcp.json.example`
+- [ ] 7.4 Update the tool descriptions of `add_entry`, `get_unreleased` and `create_release`
+
+## 8. Documentation and Checks
+
+- [ ] 8.1 Document `unreleased_mode`, `allowed_types`, the entry file format, the MCP variables, the effect of `prerelease` and the MCP limitation for custom version formats in `README.md`
+- [ ] 8.2 Update workflow and data files in `AGENTS.md`
+- [ ] 8.3 Prepare release notes: one-time reformatting, published Blade view, changed `suggest-release` results, rejected releases (existing version, no entries), effect of `prerelease: false`
+- [ ] 8.4 Run `composer test`, `composer analyse`, Psalm and the code style check

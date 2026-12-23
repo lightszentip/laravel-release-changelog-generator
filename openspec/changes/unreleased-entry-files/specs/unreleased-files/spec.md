@@ -81,7 +81,7 @@ Entries that were added in `files` mode on different branches SHALL be mergeable
 - **AND** unreleased contains both entries
 
 ### Requirement: Unreleased combines both sources
-Commands that read unreleased entries SHALL combine the `unreleased` section of `changelog.json` with all entry files, regardless of the configured mode. Entries from `changelog.json` come first, followed by entry files in ascending file name order. Entries with the same module name SHALL be merged into one module. Reading MUST NOT change any file.
+Commands that read unreleased entries SHALL combine the `unreleased` section of `changelog.json` with all entry files, regardless of the configured mode. Entries from `changelog.json` come first, followed by entry files in ascending file name order. Entries with the same module name SHALL be merged into one module, regardless of the module format. Reading MUST NOT change any file.
 
 #### Scenario: Entries in both sources
 - **WHEN** `changelog.json` contains an entry for module `Energy`, an entry file contains another one for `Energy`, and `changelog:show --json` is executed
@@ -115,6 +115,39 @@ Commands that read unreleased entries SHALL combine the `unreleased` section of 
 #### Scenario: An entry file cannot be deleted
 - **WHEN** `changelog.json` was written but an included entry file cannot be deleted
 - **THEN** the command exits with a non-zero exit code and names the file and the version already created
+
+#### Scenario: Custom version path
+- **WHEN** `version_path` differs from the default and `changelog.json` cannot be written during a release
+- **THEN** `version.yml` in the configured path has its previous content
+- **AND** the version reported in the same process is the previous one
+
+### Requirement: Existing versions are never overwritten
+If the version to be created already exists in `changelog.json`, `changelog:release` and `changelog:set-release` SHALL fail with a message that names the version. `changelog.json`, `version.yml` and all entry files MUST remain unchanged.
+
+#### Scenario: set-release with an existing version
+- **WHEN** `changelog.json` contains version 1.0.0 and `changelog:set-release --releasename="Test" --versionnumber="1.0.0"` is executed
+- **THEN** the command exits with a non-zero exit code and names the version 1.0.0
+- **AND** `changelog.json`, `version.yml` and all entry files are unchanged
+
+#### Scenario: Timestamp release of an existing version
+- **WHEN** the current version already exists in `changelog.json` and `changelog:release --type=timestamp` is executed
+- **THEN** the command exits with a non-zero exit code and changes no file
+
+#### Scenario: Timestamp release of a new version
+- **WHEN** the current version does not exist in `changelog.json`, unreleased contains entries and `changelog:release --type=timestamp` is executed
+- **THEN** the release succeeds with the current version number
+
+### Requirement: Releases without entries are rejected
+If neither `changelog.json` nor the entry files contain unreleased entries, `changelog:release` and `changelog:set-release` SHALL fail with a message that there are no entries. `version.yml` MUST remain unchanged. Types and modules without entries do not count as entries.
+
+#### Scenario: Empty unreleased section
+- **WHEN** `unreleased` contains no entries, no entry files exist and `changelog:release` is executed
+- **THEN** the command exits with a non-zero exit code
+- **AND** `changelog.json` and `version.yml` are unchanged
+
+#### Scenario: Only empty types
+- **WHEN** `unreleased` contains only `"feat": []` and `changelog:release` is executed
+- **THEN** the command exits with a non-zero exit code
 
 ### Requirement: Invalid entry files stop the command
 An entry file SHALL be invalid if it is not a JSON object, if `type` or `message` is missing or empty, if a value is not a string, if `type` is a reserved name or not in a configured `allowed_types` list, or if it contains unknown keys. Commands that read unreleased entries SHALL fail and name the file. Only files ending in `.json` are considered.

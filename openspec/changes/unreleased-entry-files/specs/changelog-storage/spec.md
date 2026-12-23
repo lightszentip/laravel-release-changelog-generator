@@ -36,6 +36,33 @@ If `changelog.json` is not empty and does not contain a valid JSON object, every
 - **WHEN** `changelog.json` is empty and `changelog:add` is executed in `single` mode
 - **THEN** the file is created with an `unreleased` section containing the entry
 
+### Requirement: Reading commands accept a missing or empty changelog
+If `changelog.json` is missing or empty and no entry files exist, reading commands SHALL exit with code 0 and MUST NOT create the file. `changelog:show` reports that there are no unreleased entries, `changelog:list` returns an empty list, `changelog:suggest-release` recommends `patch`, and `changelog:generate-md` writes only the header.
+
+#### Scenario: Empty list
+- **WHEN** `changelog.json` is empty and `changelog:list --json` is executed
+- **THEN** the output is `[]` and the exit code is 0
+
+#### Scenario: Missing file is not created by reading
+- **WHEN** `changelog.json` is missing and `changelog:show`, `changelog:list`, `changelog:suggest-release` or `changelog:generate-md` is executed
+- **THEN** the exit code is 0 and `changelog.json` still does not exist
+
+#### Scenario: Unknown version
+- **WHEN** `changelog.json` is missing and `changelog:show --ver=1.0.0` is executed
+- **THEN** the command reports that the version does not exist and exits with a non-zero exit code
+
+### Requirement: Writing commands create a missing changelog
+If `changelog.json` is missing, `changelog:release` and `changelog:set-release` SHALL create it with an empty `unreleased` section once all entry files are valid, even if the release is then rejected because there are no entries. `changelog:add` SHALL create it in `single` mode only.
+
+#### Scenario: Release without a changelog file and without entries
+- **WHEN** `changelog.json` is missing, no entry files exist and `changelog:release` is executed
+- **THEN** `changelog.json` exists with an empty `unreleased` section
+- **AND** the command exits with a non-zero exit code and `version.yml` is unchanged
+
+#### Scenario: Add in files mode
+- **WHEN** `changelog.json` is missing and `changelog:add` is executed in `files` mode
+- **THEN** the entry file is created and `changelog.json` still does not exist
+
 ### Requirement: changelog.json is replaced atomically
 Commands SHALL write `changelog.json` completely to a temporary file in the same directory and then rename it. If encoding or writing fails, the previous file MUST remain intact and the command SHALL exit with a non-zero exit code.
 

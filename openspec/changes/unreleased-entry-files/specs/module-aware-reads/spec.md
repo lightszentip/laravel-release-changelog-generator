@@ -1,5 +1,21 @@
 ## ADDED Requirements
 
+### Requirement: Both module formats are supported
+All commands and the MCP server SHALL support `modules` as a list of objects with `name` and as an associative array. If a module has no `name`, its key SHALL be used as the module name. New entries SHALL be added to the existing module with the same name. Commands MUST NOT convert existing modules from one format to the other. New modules SHALL be added as objects with `name`.
+
+#### Scenario: Add to an associative module
+- **WHEN** `modules` is `{"Energy": {"feat": [...]}}` and `changelog:add --type=fix --module=Energy --message="Fix"` is executed in `single` mode
+- **THEN** the entry is stored below `modules.Energy.fix`
+- **AND** `Energy` exists only once and still uses the key as its name
+
+#### Scenario: Entry file for an associative module
+- **WHEN** `unreleased` contains the associative module `Energy`, an entry file belongs to `Energy` and `changelog:release` is executed
+- **THEN** the new version contains the module `Energy` once with both entries
+
+#### Scenario: Associative modules are evaluated
+- **WHEN** unreleased contains only a `feat` entry inside an associative module
+- **THEN** `changelog:suggest-release` recommends `minor` and `changelog:show` displays the module name
+
 ### Requirement: suggest-release evaluates module entries
 `changelog:suggest-release` SHALL evaluate the types of entries inside `modules` in the same way as entries without a module. The highest matching type wins. Types without entries SHALL be ignored.
 
@@ -30,7 +46,7 @@ The entry count in `changelog:list` SHALL include all entries with and without a
 - **THEN** the count is 3
 
 ### Requirement: Markdown shows module names
-`changelog:generate-md` SHALL use the `name` value of a module as its heading. If `modules` is an associative array without `name`, the key SHALL be used as before.
+`changelog:generate-md` SHALL use the `name` value of a module as its heading. For modules without `name`, the key SHALL be used.
 
 #### Scenario: Module from changelog:add
 - **WHEN** an entry was added with `--module=Energy` and `changelog:generate-md` is executed
