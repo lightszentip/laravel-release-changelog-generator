@@ -13,6 +13,7 @@ namespace Lightszentip\LaravelReleaseChangelogGenerator\Commands;
 
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
+use Lightszentip\LaravelReleaseChangelogGenerator\Util\ChangelogEntries;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
 
 /** @psalm-api */
@@ -40,10 +41,20 @@ class GenerateChangelogMdCommand extends BaseCommand
                 return $this->isJson() ? $this->errorJson($msg) : $this->failure($msg);
             }
 
-            File::put(FileHandler::pathChangelogMd(), view(
+            $markdown = view(
                 Config::get('releasechangelog.markdown-view-path').\DIRECTORY_SEPARATOR.'changelog-md',
                 ['changelog' => $changelogData]
-            ));
+            )->render();
+
+            // Without data, e.g. because of a wrong path, the existing history would be lost
+            $current = File::get(FileHandler::pathChangelogMd());
+            if (ChangelogEntries::isEmpty($changelogData) && '' !== trim($current) && $markdown !== $current) {
+                $msg = 'No changelog data found in '.FileHandler::pathChangelog().', the existing file '.FileHandler::pathChangelogMd().' was not changed';
+
+                return $this->isJson() ? $this->errorJson($msg) : $this->failure($msg);
+            }
+
+            File::put(FileHandler::pathChangelogMd(), $markdown);
 
             if ($this->isJson()) {
                 return $this->outputJson(['success' => true]);

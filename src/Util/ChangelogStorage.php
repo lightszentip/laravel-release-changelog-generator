@@ -357,14 +357,27 @@ class ChangelogStorage
 
         $temporary = $target.'.'.bin2hex(random_bytes(4)).'.tmp';
         $written = @file_put_contents($temporary, $json);
-        if ($exists) {
-            @chmod($temporary, fileperms($target) & 0o777);
+        if ($exists && \strlen($json) === $written && !self::copyOwnerAndPermissions($target, $temporary)) {
+            // Only root can create files for another user. Writing directly keeps the owner
+            @unlink($temporary);
+            if (\strlen($json) !== @file_put_contents($target, $json)) {
+                throw new \RuntimeException("Cannot write file {$this->path}");
+            }
+
+            return;
         }
         if (\strlen($json) !== $written || !@rename($temporary, $target)) {
             @unlink($temporary);
 
             throw new \RuntimeException("Cannot write file {$this->path}");
         }
+    }
+
+    private static function copyOwnerAndPermissions(string $from, string $to): bool
+    {
+        return (fileowner($from) === fileowner($to) || @chown($to, (int) fileowner($from)))
+            && (filegroup($from) === filegroup($to) || @chgrp($to, (int) filegroup($from)))
+            && @chmod($to, fileperms($from) & 0o777);
     }
 
     private static function createDirectory(string $directory): void

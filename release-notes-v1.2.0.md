@@ -7,6 +7,7 @@
 - feat: Support entry files in the MCP server, with the variables `CHANGELOG_UNRELEASED_MODE` and `CHANGELOG_ALLOWED_TYPES`
 - feat: Write `changelog.json` in a readable format with one value per line
 - fix: Never overwrite an existing version or a `changelog.json` with invalid JSON
+- fix: Keep an existing `CHANGELOG.md` if `changelog:generate-md` finds no changelog data
 - fix: Restore `version.yml` if a release cannot write `changelog.json`
 - fix: Include entries inside modules in `changelog:show`, `changelog:list` and `changelog:suggest-release`
 - fix: Support `modules` as an object with the module name as the key

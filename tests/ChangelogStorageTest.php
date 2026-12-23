@@ -174,6 +174,35 @@ class ChangelogStorageTest extends TestCase
         self::assertSame(0o640, fileperms(FileHandler::pathChangelog()) & 0o777);
     }
 
+    public function testWritingKeepsTheGroup(): void
+    {
+        $groups = \function_exists('posix_getgroups') ? array_diff(posix_getgroups(), [filegroup(FileHandler::pathChangelog())]) : [];
+        if ([] === $groups || !@chgrp(FileHandler::pathChangelog(), $group = reset($groups))) {
+            self::markTestSkipped('A second group is required');
+        }
+        self::assertSame(0, $this->runCommand('changelog:add', ['--type' => 'fix', '--message' => 'x'])[0]);
+        clearstatcache();
+        self::assertSame($group, filegroup(FileHandler::pathChangelog()));
+    }
+
+    public function testMarkdownIsNotReplacedWithoutChangelogData(): void
+    {
+        foreach ([null, '', '{}', '{"unreleased":{"name":"tbd","date":"","release":false}}'] as $content) {
+            null === $content ? unlink(FileHandler::pathChangelog()) : self::putChangelog($content);
+            file_put_contents(FileHandler::pathChangelogMd(), "# Changelog\n\n## [1.0.0]\n");
+
+            [$exitCode, $output] = $this->runCommand('changelog:generate-md');
+            self::assertSame(1, $exitCode);
+            self::assertStringContainsString('changelog.json', $output);
+            self::assertSame("# Changelog\n\n## [1.0.0]\n", file_get_contents(FileHandler::pathChangelogMd()));
+
+            // The header of a new project can be written again
+            file_put_contents(FileHandler::pathChangelogMd(), '');
+            self::assertSame(0, $this->runCommand('changelog:generate-md')[0]);
+            self::assertSame(0, $this->runCommand('changelog:generate-md')[0]);
+        }
+    }
+
     public function testWritingKeepsASymbolicLink(): void
     {
         $target = sys_get_temp_dir().'/changelog-link-'.bin2hex(random_bytes(4)).'.json';

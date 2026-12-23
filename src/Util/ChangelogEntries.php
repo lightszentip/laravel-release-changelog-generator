@@ -125,6 +125,19 @@ class ChangelogEntries
     }
 
     /**
+     * Whether a changelog has neither versions nor unreleased entries.
+     *
+     * @param array<array-key, mixed> $changelog
+     */
+    public static function isEmpty(array $changelog): bool
+    {
+        $unreleased = $changelog['unreleased'] ?? [];
+        unset($changelog['unreleased']);
+
+        return [] === $changelog && (!\is_array($unreleased) || 0 === self::count($unreleased));
+    }
+
+    /**
      * All released versions, newest first.
      *
      * @param array<array-key, mixed> $changelog
