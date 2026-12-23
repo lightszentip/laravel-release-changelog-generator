@@ -23,6 +23,8 @@ class TestCase extends Orchestra
     protected function setUp(): void
     {
         parent::setUp();
+        // Written by changelog:generate-md in other tests
+        (new Filesystem())->delete(FileHandler::pathChangelogMd());
     }
 
     public function getEnvironmentSetUp($app): void {}
