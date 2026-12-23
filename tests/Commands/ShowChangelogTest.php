@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Tests\Commands;
 
 use Illuminate\Support\Facades\Artisan;
@@ -17,48 +26,48 @@ class ShowChangelogTest extends TestCase
         ]));
     }
 
-    public function test_handle_command_unreleased_default(): void
+    public function testHandleCommandUnreleasedDefault(): void
     {
         $this->artisan('changelog:show')->assertOk();
     }
 
-    public function test_handle_command_unreleased_flag(): void
+    public function testHandleCommandUnreleasedFlag(): void
     {
         $this->artisan('changelog:show --unreleased')->assertOk();
     }
 
-    public function test_handle_command_specific_version(): void
+    public function testHandleCommandSpecificVersion(): void
     {
         $this->artisan('changelog:show --ver=1.0.0')->assertOk();
     }
 
-    public function test_handle_command_version_not_found(): void
+    public function testHandleCommandVersionNotFound(): void
     {
         $this->artisan('changelog:show --ver=9.9.9')->assertFailed();
     }
 
-    public function test_handle_command_unreleased_json(): void
+    public function testHandleCommandUnreleasedJson(): void
     {
         $this->withoutMockingConsoleOutput()->artisan('changelog:show', ['--unreleased' => true, '--json' => true]);
         $output = json_decode(trim(Artisan::output()), true);
-        $this->assertIsArray($output);
-        $this->assertArrayHasKey('feat', $output);
-        $this->assertEquals('upcoming feature', $output['feat'][0]['message']);
+        self::assertIsArray($output);
+        self::assertArrayHasKey('feat', $output);
+        self::assertSame('upcoming feature', $output['feat'][0]['message']);
     }
 
-    public function test_handle_command_version_json(): void
+    public function testHandleCommandVersionJson(): void
     {
         $this->withoutMockingConsoleOutput()->artisan('changelog:show', ['--ver' => '1.0.0', '--json' => true]);
         $output = json_decode(trim(Artisan::output()), true);
-        $this->assertIsArray($output);
-        $this->assertEquals('First Release', $output['name']);
-        $this->assertArrayHasKey('fix', $output);
+        self::assertIsArray($output);
+        self::assertSame('First Release', $output['name']);
+        self::assertArrayHasKey('fix', $output);
     }
 
-    public function test_handle_command_version_not_found_json(): void
+    public function testHandleCommandVersionNotFoundJson(): void
     {
         $this->withoutMockingConsoleOutput()->artisan('changelog:show', ['--ver' => '9.9.9', '--json' => true]);
         $output = json_decode(trim(Artisan::output()), true);
-        $this->assertArrayHasKey('error', $output);
+        self::assertArrayHasKey('error', $output);
     }
 }

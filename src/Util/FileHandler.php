@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Util;
 
 use Illuminate\Support\Facades\Config;
@@ -29,6 +38,7 @@ class FileHandler
 
     /**
      * Get path to version file.
+     *
      * @psalm-api
      */
     public static function pathVersion(): string

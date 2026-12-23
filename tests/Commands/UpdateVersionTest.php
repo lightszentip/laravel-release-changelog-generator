@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Commands;
 
 use Illuminate\Support\Facades\Artisan;
@@ -8,58 +17,52 @@ use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
 
 class UpdateVersionTest extends TestCase
 {
-
-    /** @test */
-    public function test_handle_command()
+    public function testHandleCommand(): void
     {
-
         $this->withoutMockingConsoleOutput()
-            ->artisan("changelog:update-version", ["--type" => "patch"]);
+            ->artisan('changelog:update-version', ['--type' => 'patch'])
+        ;
         // capture the text output from the command
         $result = Artisan::output();
         // use standard text assertions
         $result = str_replace("\r", '', $result);
         if (windows_os()) {
-            $this->assertEquals("Current Version: 1.0.1 [] " . time() . "\n", $result);
+            self::assertSame('Current Version: 1.0.1 [] '.time()."\n", $result);
         } else {
-            $this->assertEquals("Current Version: 1.0.1 [] " . time() . "\n", $result);
+            self::assertSame('Current Version: 1.0.1 [] '.time()."\n", $result);
         }
-
     }
 
-    /** @test */
-    public function test_handle_command_wihtou_args()
+    public function testHandleCommandWihtouArgs(): void
     {
         $this->artisan('changelog:update-version')
             ->expectsQuestion('What is type ?', null)
-            ->assertFailed();
+            ->assertFailed()
+        ;
     }
 
-    /** @test */
-    public function test_handle_command_successfull()
+    public function testHandleCommandSuccessfull(): void
     {
-
         $this->artisan('changelog:update-version  --type="rc"')
-            ->assertOk();
+            ->assertOk()
+        ;
 
         $actual = file_get_contents(FileHandler::pathVersion());
         $actual = str_replace("\r", '', $actual);
         // Remove blank lines and trim for robust comparison
         $actual = preg_replace('/^\s*\n/m', '', $actual);
-        $expected = "label: v\nmajor: 1\nminor: 0\npatch: 0\nprerelease: rc\nprereleasenumber: 1\nbuildmetadata: null\ntimestamp:\n    date: '" . date("Y-m-d H:i") . "'\n    timestamp: " . time() . "\n";
+        $expected = "label: v\nmajor: 1\nminor: 0\npatch: 0\nprerelease: rc\nprereleasenumber: 1\nbuildmetadata: null\ntimestamp:\n    date: '".date('Y-m-d H:i')."'\n    timestamp: ".time()."\n";
         $expected = preg_replace('/^\s*\n/m', '', $expected);
-        $this->assertEquals(trim($expected), trim($actual));
+        self::assertSame(trim($expected), trim($actual));
     }
 
-    /** @test */
-    public function test_handle_command_with_json_flag()
+    public function testHandleCommandWithJsonFlag(): void
     {
         $this->withoutMockingConsoleOutput()
-            ->artisan('changelog:update-version', ['--type' => 'patch', '--json' => true]);
+            ->artisan('changelog:update-version', ['--type' => 'patch', '--json' => true])
+        ;
         $output = json_decode(trim(Artisan::output()), true);
-        $this->assertArrayHasKey('version', $output);
-        $this->assertNotEmpty($output['version']);
+        self::assertArrayHasKey('version', $output);
+        self::assertNotEmpty($output['version']);
     }
-
-
 }

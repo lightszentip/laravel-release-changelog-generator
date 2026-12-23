@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Util;
 
 class VersionUtil
@@ -52,6 +61,7 @@ class VersionUtil
 
     /**
      * @param array<string, mixed> $decoded_json
+     *
      * @return array<string, mixed>
      */
     public static function generateChangelogWithNewVersion(array $decoded_json, string $name, string $formatType = 'changelogversion'): array

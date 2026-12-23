@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Commands;
 
 use Illuminate\Support\Facades\File;
@@ -8,18 +17,17 @@ use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
 /** @psalm-api */
 class ListChangelog extends BaseCommand
 {
+    private const array META_KEYS = ['name', 'date', 'release', 'modules'];
     protected $signature = 'changelog:list';
 
     protected $description = 'List all released versions';
-
-    private const array META_KEYS = ['name', 'date', 'release', 'modules'];
 
     public function handle(): int
     {
         try {
             $decoded_json = json_decode(File::get(FileHandler::pathChangelog()), true);
 
-            if (!is_array($decoded_json)) {
+            if (!\is_array($decoded_json)) {
                 $msg = 'No changelog file found or invalid format';
 
                 return $this->isJson() ? $this->errorJson($msg) : $this->failure($msg);
@@ -44,26 +52,28 @@ class ListChangelog extends BaseCommand
 
     /**
      * @param array<string, mixed> $changelog
+     *
      * @return array<int, array{version: string, name: string, date: string, count: int}>
+     *
      * @psalm-mutation-free
      */
     private function buildReleaseList(array $changelog): array
     {
-        $releases = array_filter($changelog, static fn (string $key) => $key !== 'unreleased', ARRAY_FILTER_USE_KEY);
+        $releases = array_filter($changelog, static fn (string $key) => 'unreleased' !== $key, ARRAY_FILTER_USE_KEY);
 
         uksort($releases, 'version_compare');
         $releases = array_reverse($releases, true);
 
         $result = [];
         foreach ($releases as $version => $data) {
-            if (!is_array($data)) {
+            if (!\is_array($data)) {
                 continue;
             }
             $result[] = [
                 'version' => (string) $version,
-                'name'    => (string) ($data['name'] ?? ''),
-                'date'    => (string) ($data['date'] ?? ''),
-                'count'   => $this->countEntries($data),
+                'name' => (string) ($data['name'] ?? ''),
+                'date' => (string) ($data['date'] ?? ''),
+                'count' => $this->countEntries($data),
             ];
         }
 
@@ -72,14 +82,15 @@ class ListChangelog extends BaseCommand
 
     /**
      * @param array<string, mixed> $data
+     *
      * @psalm-pure
      */
     private function countEntries(array $data): int
     {
         $count = 0;
         foreach ($data as $key => $value) {
-            if (!in_array($key, self::META_KEYS, true) && is_array($value)) {
-                $count += count($value);
+            if (!\in_array($key, self::META_KEYS, true) && \is_array($value)) {
+                $count += \count($value);
             }
         }
 

@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Tests\Commands;
 
 use Illuminate\Support\Facades\Artisan;
@@ -24,47 +33,49 @@ class GenerateChangelogMdCommandTest extends TestCase
         }
     }
 
-    public function test_handle_command()
+    public function testHandleCommand(): void
     {
         $this->withoutMockingConsoleOutput()
-            ->artisan("changelog:generate-md");
+            ->artisan('changelog:generate-md')
+        ;
         $result = Artisan::output();
         $result = str_replace("\r", '', $result);
-        $this->assertEquals("", $result);
+        self::assertSame('', $result);
     }
 
-    public function test_handle_command_successfull()
+    public function testHandleCommandSuccessfull(): void
     {
         $this->artisan('changelog:generate-md')->assertOk();
     }
 
-    public function test_handle_command_with_json_flag()
+    public function testHandleCommandWithJsonFlag(): void
     {
         $this->withoutMockingConsoleOutput()
-            ->artisan('changelog:generate-md', ['--json' => true]);
+            ->artisan('changelog:generate-md', ['--json' => true])
+        ;
         $output = json_decode(trim(Artisan::output()), true);
-        $this->assertTrue($output['success']);
+        self::assertTrue($output['success']);
     }
 
-    public function test_handle_command_with_custom_path()
+    public function testHandleCommandWithCustomPath(): void
     {
         $old_path = Config::get('releasechangelog.markdown-path');
-        $target_path = $old_path . DIRECTORY_SEPARATOR . "public";
+        $target_path = $old_path.\DIRECTORY_SEPARATOR.'public';
         Config::set('releasechangelog.markdown-path', $target_path);
-        $this->assertStringContainsString($target_path, FileHandler::pathChangelogMd());
+        self::assertStringContainsString($target_path, FileHandler::pathChangelogMd());
         $this->artisan('changelog:generate-md')->assertOk();
         $result = File::get(FileHandler::pathChangelogMd());
         $result = str_replace("\r", '', $result);
         $this->compare_template($result);
     }
 
-    public function handle_command_with_custom_view_path()
+    public function handle_command_with_custom_view_path(): void
     {
         Config::set('releasechangelog.markdown-view-path', 'abc');
         $this->artisan('changelog:generate-md')->assertFailed();
     }
 
-    public function test_handle_command_with_generate_correct_file()
+    public function testHandleCommandWithGenerateCorrectFile(): void
     {
         $this->artisan('changelog:generate-md')->assertOk();
         $result = File::get(FileHandler::pathChangelogMd());
@@ -72,36 +83,36 @@ class GenerateChangelogMdCommandTest extends TestCase
         $this->compare_template($result);
     }
 
-    public function test_handle_command_with_generate_correct_file_with_ordered_versions()
+    public function testHandleCommandWithGenerateCorrectFileWithOrderedVersions(): void
     {
         file_put_contents(
             FileHandler::pathChangelog(),
-            json_encode(array(
-                "1.0.1" => array(
-                    "name" => "Version 1.0.1",
-                    "date" => "",
-                    "release" => true,
-                    "Added" => array(
-                        array("message" => "Added something"),
-                    ),
-                ),
-                "1.0.9" => array(
-                    "name" => "Version 1.0.9",
-                    "date" => "",
-                    "release" => true,
-                    "Added" => array(
-                        array("message" => "Added something 9"),
-                    ),
-                ),
-                "1.0.11" => array(
-                    "name" => "Version 1.0.11",
-                    "date" => "",
-                    "release" => true,
-                    "Added" => array(
-                        array("message" => "Added something 11"),
-                    ),
-                ),
-            ))
+            json_encode([
+                '1.0.1' => [
+                    'name' => 'Version 1.0.1',
+                    'date' => '',
+                    'release' => true,
+                    'Added' => [
+                        ['message' => 'Added something'],
+                    ],
+                ],
+                '1.0.9' => [
+                    'name' => 'Version 1.0.9',
+                    'date' => '',
+                    'release' => true,
+                    'Added' => [
+                        ['message' => 'Added something 9'],
+                    ],
+                ],
+                '1.0.11' => [
+                    'name' => 'Version 1.0.11',
+                    'date' => '',
+                    'release' => true,
+                    'Added' => [
+                        ['message' => 'Added something 11'],
+                    ],
+                ],
+            ])
         );
         $this->artisan('changelog:generate-md')->assertOk();
         $result = File::get(FileHandler::pathChangelogMd());
@@ -109,7 +120,7 @@ class GenerateChangelogMdCommandTest extends TestCase
         $this->compare_template_ordered($result);
     }
 
-    public function test_handle_command_with_modules()
+    public function testHandleCommandWithModules(): void
     {
         // Changelog mit globalen und Modul-Items
         $changelog = [
@@ -143,36 +154,28 @@ class GenerateChangelogMdCommandTest extends TestCase
         $this->artisan('changelog:generate-md')->assertOk();
         $result = file_get_contents(FileHandler::pathChangelogMd());
         $result = str_replace("\r", '', $result);
-        $expected = file_get_contents(__DIR__ . '/changelog-md.blade.modules.expected');
-        $this->assertEquals(trim($expected), trim($result));
+        $expected = file_get_contents(__DIR__.'/changelog-md.blade.modules.expected');
+        self::assertSame(trim($expected), trim($result));
     }
 
-    /**
-     * @param string $result
-     * @return null
-     */
-    private function compare_template(string $result)
+    private function compare_template(string $result): void
     {
         $result = str_replace("\r", '', $result);
-        $expected = file_get_contents(__DIR__ . '/changelog-md.blade.php.expected');
+        $expected = file_get_contents(__DIR__.'/changelog-md.blade.php.expected');
         $expected = str_replace("\r", '', $expected);
         // Remove all blank lines and trim
         $result = preg_replace('/^\s*\n/m', '', $result);
         $expected = preg_replace('/^\s*\n/m', '', $expected);
-        $this->assertEquals(trim($expected), trim($result));
+        self::assertSame(trim($expected), trim($result));
     }
 
-    /**
-     * @param string $result
-     * @return null
-     */
-    private function compare_template_ordered(string $result)
+    private function compare_template_ordered(string $result): void
     {
         $result = str_replace("\r", '', $result);
-        $expected = file_get_contents(__DIR__ . '/changelog-md.blade.ordered.expected');
+        $expected = file_get_contents(__DIR__.'/changelog-md.blade.ordered.expected');
         $expected = str_replace("\r", '', $expected);
         $result = preg_replace('/^\s*\n/m', '', $result);
         $expected = preg_replace('/^\s*\n/m', '', $expected);
-        $this->assertEquals(trim($expected), trim($result));
+        self::assertSame(trim($expected), trim($result));
     }
 }

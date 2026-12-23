@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Tests\Commands;
 
 use Illuminate\Support\Facades\Artisan;
@@ -18,56 +27,56 @@ class ListChangelogTest extends TestCase
         ]));
     }
 
-    public function test_handle_command_successfull(): void
+    public function testHandleCommandSuccessfull(): void
     {
         $this->artisan('changelog:list')->assertOk();
     }
 
-    public function test_handle_command_excludes_unreleased(): void
+    public function testHandleCommandExcludesUnreleased(): void
     {
         $this->withoutMockingConsoleOutput()->artisan('changelog:list', ['--json' => true]);
         $output = json_decode(trim(Artisan::output()), true);
-        $this->assertIsArray($output);
+        self::assertIsArray($output);
         foreach ($output as $item) {
-            $this->assertNotEquals('unreleased', $item['version']);
+            self::assertNotSame('unreleased', $item['version']);
         }
     }
 
-    public function test_handle_command_json_structure(): void
+    public function testHandleCommandJsonStructure(): void
     {
         $this->withoutMockingConsoleOutput()->artisan('changelog:list', ['--json' => true]);
         $output = json_decode(trim(Artisan::output()), true);
-        $this->assertIsArray($output);
-        $this->assertCount(2, $output);
+        self::assertIsArray($output);
+        self::assertCount(2, $output);
         $first = $output[0];
-        $this->assertArrayHasKey('version', $first);
-        $this->assertArrayHasKey('name', $first);
-        $this->assertArrayHasKey('date', $first);
-        $this->assertArrayHasKey('count', $first);
+        self::assertArrayHasKey('version', $first);
+        self::assertArrayHasKey('name', $first);
+        self::assertArrayHasKey('date', $first);
+        self::assertArrayHasKey('count', $first);
     }
 
-    public function test_handle_command_sorted_descending(): void
+    public function testHandleCommandSortedDescending(): void
     {
         $this->withoutMockingConsoleOutput()->artisan('changelog:list', ['--json' => true]);
         $output = json_decode(trim(Artisan::output()), true);
-        $this->assertEquals('1.1.0', $output[0]['version']);
-        $this->assertEquals('1.0.0', $output[1]['version']);
+        self::assertSame('1.1.0', $output[0]['version']);
+        self::assertSame('1.0.0', $output[1]['version']);
     }
 
-    public function test_handle_command_entry_count(): void
+    public function testHandleCommandEntryCount(): void
     {
         $this->withoutMockingConsoleOutput()->artisan('changelog:list', ['--json' => true]);
         $output = json_decode(trim(Artisan::output()), true);
-        $v100 = array_values(array_filter($output, fn ($r) => $r['version'] === '1.0.0'))[0];
-        $this->assertEquals(3, $v100['count']);
+        $v100 = array_values(array_filter($output, fn ($r) => '1.0.0' === $r['version']))[0];
+        self::assertSame(3, $v100['count']);
     }
 
-    public function test_handle_command_empty_changelog(): void
+    public function testHandleCommandEmptyChangelog(): void
     {
         file_put_contents(FileHandler::pathChangelog(), json_encode(['unreleased' => ['name' => 'tbd', 'date' => '', 'release' => false]]));
         $this->withoutMockingConsoleOutput()->artisan('changelog:list', ['--json' => true]);
         $output = json_decode(trim(Artisan::output()), true);
-        $this->assertIsArray($output);
-        $this->assertCount(0, $output);
+        self::assertIsArray($output);
+        self::assertCount(0, $output);
     }
 }
