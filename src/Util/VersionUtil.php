@@ -60,6 +60,10 @@ class VersionUtil
     }
 
     /**
+     * @api
+     *
+     * @deprecated since 1.2.0, it replaces an existing version without a warning, use ChangelogStorage::release()
+     *
      * @param array<string, mixed> $decoded_json
      *
      * @return array<string, mixed>

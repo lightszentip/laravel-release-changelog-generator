@@ -52,10 +52,7 @@ class SetReleaseChangelogTest extends TestCase
             ->assertOk()
         ;
 
-        self::assertSame(
-            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog())),
-            '{"unreleased":{"name":"tbd","date":"","release":false},"2.4.1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}'
-        );
+        self::assertChangelog('{"unreleased":{"name":"tbd","date":"","release":false},"2.4.1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}');
     }
 
     public function testHandleCommandWihtouArgs(): void

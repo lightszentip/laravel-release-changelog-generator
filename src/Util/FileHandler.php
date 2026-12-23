@@ -43,7 +43,7 @@ class FileHandler
      */
     public static function pathVersion(): string
     {
-        return resource_path().\DIRECTORY_SEPARATOR.'.version'.\DIRECTORY_SEPARATOR.'version.yml';
+        return Config::get('releasechangelog.version_path').\DIRECTORY_SEPARATOR.'.version'.\DIRECTORY_SEPARATOR.'version.yml';
     }
 
     /**

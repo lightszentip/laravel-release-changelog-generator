@@ -25,7 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 @if(isset($changelogItems['modules']) && is_array($changelogItems['modules']))
 @foreach ($changelogItems['modules'] as $moduleName => $moduleData)
 
-#### Modul: {{ $moduleName }}
+#### Modul: {{ $moduleData['name'] ?? $moduleName }}
 @foreach ($moduleData as $moduleChangeType => $moduleItems)
 @if (is_array($moduleItems))
 

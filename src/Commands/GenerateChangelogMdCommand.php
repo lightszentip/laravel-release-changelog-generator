@@ -25,12 +25,9 @@ class GenerateChangelogMdCommand extends BaseCommand
     public function handle(): int
     {
         try {
-            $changelogData = json_decode(File::get(FileHandler::pathChangelog(true)), true, 512, JSON_THROW_ON_ERROR);
-
-            if (\is_array($changelogData)) {
-                uksort($changelogData, 'version_compare');
-                $changelogData = array_reverse($changelogData, true);
-            }
+            $changelogData = $this->storage()->readWithEntryFiles();
+            uksort($changelogData, 'version_compare');
+            $changelogData = array_reverse($changelogData, true);
 
             if (!file_exists(FileHandler::pathChangelogMd())) {
                 File::put(FileHandler::pathChangelogMd(), '');

@@ -28,10 +28,7 @@ class AddChangelogTest extends TestCase
         // use standard text assertions
         self::assertSame('', $result);
 
-        self::assertSame(
-            file_get_contents(FileHandler::pathChangelog()),
-            '{"unreleased":{"name":"tbd","date":"","release":false,"feat":[{"message":"first impl"}]}}'
-        );
+        self::assertChangelog('{"unreleased":{"name":"tbd","date":"","release":false,"feat":[{"message":"first impl"}]}}');
     }
 
     #[Test]
@@ -51,10 +48,7 @@ class AddChangelogTest extends TestCase
             ->assertOk()
         ;
 
-        self::assertSame(
-            file_get_contents(FileHandler::pathChangelog()),
-            '{"unreleased":{"name":"tbd","date":"","release":false,"feat":[{"message":"My fist impl"}]}}'
-        );
+        self::assertChangelog('{"unreleased":{"name":"tbd","date":"","release":false,"feat":[{"message":"My fist impl"}]}}');
     }
 
     #[Test]
@@ -77,11 +71,8 @@ class AddChangelogTest extends TestCase
         $this->artisan('changelog:add --type="feat" --message="module feature" --module="modA"')
             ->assertOk()
         ;
-        $expected = '{"unreleased":{"name":"tbd","date":"","release":false,"feat":[],"modules":[{"name":"modA","feat":[{"message":"module feature"}]}]}}';
-        self::assertSame(
-            file_get_contents(FileHandler::pathChangelog()),
-            $expected
-        );
+        $expected = '{"unreleased":{"name":"tbd","date":"","release":false,"modules":[{"name":"modA","feat":[{"message":"module feature"}]}]}}';
+        self::assertChangelog($expected);
     }
 
     #[Test]
@@ -89,11 +80,8 @@ class AddChangelogTest extends TestCase
     {
         $this->artisan('changelog:add --type="feat" --message="feature 1" --module="modA"')->assertOk();
         $this->artisan('changelog:add --type="feat" --message="feature 2" --module="modB"')->assertOk();
-        $expected = '{"unreleased":{"name":"tbd","date":"","release":false,"feat":[],"modules":[{"name":"modA","feat":[{"message":"feature 1"}]},{"name":"modB","feat":[{"message":"feature 2"}]}]}}';
-        self::assertSame(
-            file_get_contents(FileHandler::pathChangelog()),
-            $expected
-        );
+        $expected = '{"unreleased":{"name":"tbd","date":"","release":false,"modules":[{"name":"modA","feat":[{"message":"feature 1"}]},{"name":"modB","feat":[{"message":"feature 2"}]}]}}';
+        self::assertChangelog($expected);
     }
 
     #[Test]
@@ -101,10 +89,8 @@ class AddChangelogTest extends TestCase
     {
         $this->artisan('changelog:add --type="feat" --message="feature without module"')->assertOk();
         $this->artisan('changelog:add --type="feat" --message="feature with module" --module="modA"')->assertOk();
-        $actual = file_get_contents(FileHandler::pathChangelog());
-        $actual = str_replace("\r", '', $actual);
         $expected = '{"unreleased":{"name":"tbd","date":"","release":false,"feat":[{"message":"feature without module"}],"modules":[{"name":"modA","feat":[{"message":"feature with module"}]}]}}';
-        self::assertSame($expected, $actual);
+        self::assertChangelog($expected);
     }
 
     #[Test]
@@ -112,11 +98,8 @@ class AddChangelogTest extends TestCase
     {
         $this->artisan('changelog:add --type="feat" --message="first" --module="modA"')->assertOk();
         $this->artisan('changelog:add --type="feat" --message="second" --module="modA"')->assertOk();
-        $expected = '{"unreleased":{"name":"tbd","date":"","release":false,"feat":[],"modules":[{"name":"modA","feat":[{"message":"first"},{"message":"second"}]}]}}';
-        self::assertSame(
-            file_get_contents(FileHandler::pathChangelog()),
-            $expected
-        );
+        $expected = '{"unreleased":{"name":"tbd","date":"","release":false,"modules":[{"name":"modA","feat":[{"message":"first"},{"message":"second"}]}]}}';
+        self::assertChangelog($expected);
     }
 
     #[Test]

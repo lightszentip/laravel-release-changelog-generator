@@ -35,23 +35,44 @@ class Version
      */
     public function showVersion(string $type): string
     {
-        $existsFormats = Config::get('releasechangelog.version_formats');
-        $result = 'not defined';
+        return $this->format($type, app(Constants::APP_VERSION_HANDLING)->getContent(), (bool) Config::get('releasechangelog.prerelease', true));
+    }
 
-        if (\array_key_exists($type, $existsFormats)) {
-            $version = app(Constants::APP_VERSION_HANDLING)->getContent();
-            if (0 === $version['prereleasenumber']) {
-                // REPLACE the prerelease part from the version string
-                $existsFormats[$type] = str_replace('[{prerelease}{prereleasenumber}]', '', $existsFormats[$type]);
-                $existsFormats[$type] = str_replace('.{prerelease}{prereleasenumber}', '', $existsFormats[$type]);
-                $existsFormats[$type] = str_replace('-{prerelease}{prereleasenumber}', '', $existsFormats[$type]);
-            }
-            $result = str_replace(self::REPLACE_VALUE, [$version['major'], $version['minor'], $version['patch'], $version['prerelease'], $version['prereleasenumber'], $version['buildmetadata'], $version['timestamp']['date'], $version['timestamp']['timestamp']], $existsFormats[$type]);
-        }
-        if (Config::get('releasechangelog.prerelease', false)) {
-            $result = str_replace('.{prerelease}{prereleasenumber}', '', $result);
+    /**
+     * Version key in changelog.json. It always contains the prerelease part, otherwise
+     * a release candidate and the final version would have the same key.
+     *
+     * @param array<string, mixed> $version content of version.yml
+     */
+    public function changelogKey(array $version): string
+    {
+        return $this->format('changelogversion', $version, true);
+    }
+
+    /**
+     * @param array<string, mixed> $version
+     */
+    private function format(string $type, array $version, bool $showPrerelease): string
+    {
+        $format = Config::get('releasechangelog.version_formats')[$type] ?? null;
+        if (null === $format) {
+            return 'not defined';
         }
 
-        return $result;
+        $prereleaseNumber = $version['prereleasenumber'] ?? null;
+        if (0 === $prereleaseNumber || !$showPrerelease) {
+            $format = str_replace(['[{prerelease}{prereleasenumber}]', '.{prerelease}{prereleasenumber}', '-{prerelease}{prereleasenumber}'], '', $format);
+        }
+
+        return str_replace(self::REPLACE_VALUE, [
+            $version['major'],
+            $version['minor'],
+            $version['patch'],
+            $version['prerelease'] ?? '',
+            $prereleaseNumber ?? '',
+            $version['buildmetadata'] ?? '',
+            $version['timestamp']['date'] ?? '',
+            $version['timestamp']['timestamp'] ?? '',
+        ], $format);
     }
 }

@@ -11,7 +11,7 @@
 
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Logic;
 
-use Illuminate\Support\Facades\Config;
+use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
 use Symfony\Component\Yaml\Yaml;
 
 /** @psalm-api */
@@ -28,6 +28,13 @@ class VersionHandling
     protected string $yamlPath;
 
     /**
+     * File and parsed content before the last call of save().
+     *
+     * @var null|array{file: string, contents: mixed}
+     */
+    private ?array $previous = null;
+
+    /**
      * Initialize the VersionHandling instance by loading the version YAML file.
      *
      * Constructs the path to the version.yml file using the configured version path
@@ -35,7 +42,7 @@ class VersionHandling
      */
     public function __construct()
     {
-        $this->yamlPath = Config::get('releasechangelog.version_path').\DIRECTORY_SEPARATOR.'.version'.\DIRECTORY_SEPARATOR.'version.yml';
+        $this->yamlPath = FileHandler::pathVersion();
         $this->yamlContents = Yaml::parse(file_get_contents($this->yamlPath));
     }
 
@@ -128,6 +135,32 @@ class VersionHandling
     }
 
     /**
+     * Save new contents to the version file with an updated timestamp.
+     *
+     * @param array<string, mixed> $contents
+     */
+    public function save(array $contents): void
+    {
+        $this->previous = ['file' => file_get_contents($this->yamlPath), 'contents' => $this->yamlContents];
+        $this->yamlContents = $contents;
+        $this->saveYamlContent();
+    }
+
+    /**
+     * Undo the last call of save(), in the version file and in memory.
+     */
+    public function restore(): void
+    {
+        if (null === $this->previous) {
+            return;
+        }
+        $this->yamlContents = $this->previous['contents'];
+        $file = $this->previous['file'];
+        $this->previous = null;
+        $this->writeFile($file);
+    }
+
+    /**
      * Save the current YAML contents to the version file with updated timestamp.
      *
      * Updates the timestamp fields in the YAML contents with the current time
@@ -137,6 +170,13 @@ class VersionHandling
     {
         $this->yamlContents['timestamp']['timestamp'] = time();
         $this->yamlContents['timestamp']['date'] = date('Y-m-d H:i');
-        file_put_contents($this->yamlPath, Yaml::dump($this->yamlContents));
+        $this->writeFile(Yaml::dump($this->yamlContents));
+    }
+
+    private function writeFile(string $content): void
+    {
+        if (\strlen($content) !== file_put_contents($this->yamlPath, $content)) {
+            throw new \RuntimeException("Cannot write file {$this->yamlPath}");
+        }
     }
 }

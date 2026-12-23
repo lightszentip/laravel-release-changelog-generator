@@ -12,6 +12,10 @@
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Config;
+use Lightszentip\LaravelReleaseChangelogGenerator\Util\ChangelogStorage;
+use Lightszentip\LaravelReleaseChangelogGenerator\Util\Constants;
+use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
 use Symfony\Component\Console\Input\InputOption;
 
 abstract class BaseCommand extends Command
@@ -48,6 +52,43 @@ abstract class BaseCommand extends Command
         }
 
         return $result;
+    }
+
+    protected function storage(): ChangelogStorage
+    {
+        $mode = Config::get('releasechangelog.unreleased_mode') ?? ChangelogStorage::MODE_SINGLE;
+        $allowedTypes = Config::get('releasechangelog.allowed_types');
+        if (null !== $allowedTypes && (!\is_array($allowedTypes) || $allowedTypes !== array_filter($allowedTypes, 'is_string'))) {
+            throw new \InvalidArgumentException('The config key releasechangelog.allowed_types must be null or a list of strings');
+        }
+
+        return new ChangelogStorage(
+            FileHandler::pathChangelog(),
+            \is_string($mode) ? $mode : get_debug_type($mode),
+            null === $allowedTypes ? null : array_values($allowedTypes)
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $versionContent new content of version.yml
+     */
+    protected function createRelease(string $name, array $versionContent): int
+    {
+        $versionHandling = app(Constants::APP_VERSION_HANDLING);
+        $version = app(Constants::APP_VERSION);
+
+        $this->storage()->release(
+            $name,
+            $version->changelogKey($versionContent),
+            static fn () => $versionHandling->save($versionContent),
+            static fn () => $versionHandling->restore()
+        );
+
+        if ($this->isJson()) {
+            return $this->outputJson(['success' => true, 'version' => $version->showVersion(Constants::DEFAULT_FORMAT)]);
+        }
+
+        return self::SUCCESS;
     }
 
     /** @param array<string, mixed> $data */
