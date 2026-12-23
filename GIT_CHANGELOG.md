@@ -7,6 +7,10 @@
 - Suppress false-positive UnusedParam/PurityAnnotation findings
 - Align test matrix with pest v5 and fix Laravel 13 tests (#284)
 
+### Documentation
+
+- Propose one file per unreleased entry; track composer.lock (#286)
+
 ### Miscellaneous Tasks
 
 - Update dev dependencies (psalm/plugin-phpunit, pest v5)
