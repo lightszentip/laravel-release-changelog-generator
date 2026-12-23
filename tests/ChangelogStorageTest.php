@@ -203,6 +203,21 @@ class ChangelogStorageTest extends TestCase
         }
     }
 
+    public function testWritingWithoutAccessToTheDirectory(): void
+    {
+        $directory = \dirname(FileHandler::pathChangelog());
+        chmod($directory, 0o555);
+
+        try {
+            [$exitCode, $output] = $this->runCommand('changelog:add', ['--type' => 'fix', '--message' => 'x']);
+        } finally {
+            chmod($directory, 0o755);
+        }
+        self::assertSame(0, $exitCode, $output);
+        self::assertSame([['message' => 'x']], self::changelog()['unreleased']['fix']);
+        self::assertSame(['.', '..', 'changelog.json'], scandir($directory));
+    }
+
     public function testWritingKeepsASymbolicLink(): void
     {
         $target = sys_get_temp_dir().'/changelog-link-'.bin2hex(random_bytes(4)).'.json';

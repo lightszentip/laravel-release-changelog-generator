@@ -355,20 +355,31 @@ class ChangelogStorage
             throw new \RuntimeException("Cannot write file {$this->path}");
         }
 
-        $temporary = $target.'.'.bin2hex(random_bytes(4)).'.tmp';
-        $written = @file_put_contents($temporary, $json);
-        if ($exists && \strlen($json) === $written && !self::copyOwnerAndPermissions($target, $temporary)) {
-            // Only root can create files for another user. Writing directly keeps the owner
-            @unlink($temporary);
-            if (\strlen($json) !== @file_put_contents($target, $json)) {
-                throw new \RuntimeException("Cannot write file {$this->path}");
-            }
+        // Without write access to the directory, only the file itself can be changed
+        if ($exists && !is_writable(\dirname($target))) {
+            $this->writeDirectly($target, $json);
 
             return;
         }
-        if (\strlen($json) !== $written || !@rename($temporary, $target)) {
+
+        $temporary = $target.'.'.bin2hex(random_bytes(4)).'.tmp';
+        if (\strlen($json) !== @file_put_contents($temporary, $json)) {
+            // Never write directly here: if the disk is full, the existing file would be lost
             @unlink($temporary);
 
+            throw new \RuntimeException("Cannot write file {$this->path}");
+        }
+
+        // Only root can create files for another user, and a file mounted into a container cannot be replaced
+        if (($exists && !self::copyOwnerAndPermissions($target, $temporary)) || !@rename($temporary, $target)) {
+            @unlink($temporary);
+            $this->writeDirectly($target, $json);
+        }
+    }
+
+    private function writeDirectly(string $target, string $json): void
+    {
+        if (\strlen($json) !== @file_put_contents($target, $json)) {
             throw new \RuntimeException("Cannot write file {$this->path}");
         }
     }
