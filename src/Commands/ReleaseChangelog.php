@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Commands;
 
 use Illuminate\Support\Facades\File;
@@ -33,14 +42,14 @@ class ReleaseChangelog extends BaseCommand
             $type = trim($this->getArgument(self::$ar_type));
             $name = trim($this->getArgument(self::$ar_name));
 
-            if (!in_array($type, ['patch', 'minor', 'major', 'rc', 'timestamp'], true)) {
+            if (!\in_array($type, ['patch', 'minor', 'major', 'rc', 'timestamp'], true)) {
                 $msg = 'Please use timestamp, rc, patch, minor or major for a release';
 
                 return $this->isJson() ? $this->errorJson($msg) : $this->failure($msg);
             }
 
             $decoded_json = json_decode(file_get_contents(FileHandler::pathChangelog()), true);
-            if (!is_array($decoded_json) || !array_key_exists('unreleased', $decoded_json)) {
+            if (!\is_array($decoded_json) || !\array_key_exists('unreleased', $decoded_json)) {
                 $msg = 'No release changelog exists to update';
 
                 return $this->isJson() ? $this->errorJson($msg) : $this->failure($msg);

@@ -1,7 +1,15 @@
 <?php
 
-namespace Lightszentip\LaravelReleaseChangelogGenerator\Commands;
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
 
+namespace Lightszentip\LaravelReleaseChangelogGenerator\Commands;
 
 use Illuminate\Support\Facades\Artisan;
 use Lightszentip\LaravelReleaseChangelogGenerator\Tests\TestCase;
@@ -13,54 +21,56 @@ class SetReleaseChangelogTest extends TestCase
     {
         parent::setUp();
         file_put_contents(FileHandler::pathChangelog(), '{"unreleased":{"name":"tbd","date":"","release":false,"feat":[{"message":"first impl"}]}}');
-
     }
 
-    public function test_handle_command()
+    public function testHandleCommand(): void
     {
         $this->withoutMockingConsoleOutput()
-            ->artisan("changelog:set-release", ["--releasename" => "FooBar 1", "--versionnumber" => '1.3.2']);
+            ->artisan('changelog:set-release', ['--releasename' => 'FooBar 1', '--versionnumber' => '1.3.2'])
+        ;
         // capture the text output from the command
         $result = Artisan::output();
         // use standard text assertions
-        $this->assertEquals("", $result);
+        self::assertSame('', $result);
 
-        $this->assertEquals(
+        self::assertSame(
             '1.3.2',
             app('releasechangelog.version')->showVersion('min')
         );
-
-
     }
 
-    public function test_handle_command_successfull()
+    public function testHandleCommandSuccessfull(): void
     {
-
         $this->artisan('changelog:set-release  --releasename="FooBar 1" --versionnumber="1.3.2"')->assertOk();
     }
 
-    public function test_handle_command_with_question_check()
+    public function testHandleCommandWithQuestionCheck(): void
     {
         $this->artisan('changelog:set-release')
             ->expectsQuestion('What is releasename ?', 'fooBar 1')
             ->expectsQuestion('What is versionnumber ?', '2.4.1')
-            ->assertOk();
+            ->assertOk()
+        ;
 
-        $this->assertEquals(
-            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog()))
-            , '{"unreleased":{"name":"tbd","date":"","release":false},"2.4.1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}');
+        self::assertSame(
+            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog())),
+            '{"unreleased":{"name":"tbd","date":"","release":false},"2.4.1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}'
+        );
     }
 
-    /** @test */
-    public function handle_command_wihtou_args()
+    public function testHandleCommandWihtouArgs(): void
     {
         $this->artisan('changelog:set-release')
-            ->assertFailed();
+            ->expectsQuestion('What is releasename ?', null)
+            ->assertFailed()
+        ;
 
-        $this->artisan('changelog:set-release', ["--releasename" => "FooBar 1"])
-            ->assertFailed();
+        $this->artisan('changelog:set-release', ['--releasename' => 'FooBar 1'])
+            ->expectsQuestion('What is versionnumber ?', null)
+            ->assertFailed()
+        ;
 
-        $this->assertEquals(
+        self::assertSame(
             'label: v
 major: 1
 minor: 0
@@ -71,15 +81,18 @@ buildmetadata:
 timestamp:
   date:
   timestamp:
-', file_get_contents(FileHandler::pathVersion()));
+',
+            file_get_contents(FileHandler::pathVersion())
+        );
     }
 
-    public function test_handle_command_with_json_flag()
+    public function testHandleCommandWithJsonFlag(): void
     {
         $this->withoutMockingConsoleOutput()
-            ->artisan('changelog:set-release', ['--releasename' => 'FooBar JSON', '--versionnumber' => '2.1.0', '--json' => true]);
+            ->artisan('changelog:set-release', ['--releasename' => 'FooBar JSON', '--versionnumber' => '2.1.0', '--json' => true])
+        ;
         $output = json_decode(trim(Artisan::output()), true);
-        $this->assertTrue($output['success']);
-        $this->assertArrayHasKey('version', $output);
+        self::assertTrue($output['success']);
+        self::assertArrayHasKey('version', $output);
     }
 }

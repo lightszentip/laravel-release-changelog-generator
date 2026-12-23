@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Commands;
 
 use Illuminate\Support\Facades\Config;
@@ -18,7 +27,7 @@ class GenerateChangelogMdCommand extends BaseCommand
         try {
             $changelogData = json_decode(File::get(FileHandler::pathChangelog(true)), true, 512, JSON_THROW_ON_ERROR);
 
-            if (is_array($changelogData)) {
+            if (\is_array($changelogData)) {
                 uksort($changelogData, 'version_compare');
                 $changelogData = array_reverse($changelogData, true);
             }
@@ -27,7 +36,7 @@ class GenerateChangelogMdCommand extends BaseCommand
                 File::put(FileHandler::pathChangelogMd(), '');
             }
 
-            $viewPath = Config::get('releasechangelog.markdown-view-path').DIRECTORY_SEPARATOR.'changelog-md.blade.php';
+            $viewPath = Config::get('releasechangelog.markdown-view-path').\DIRECTORY_SEPARATOR.'changelog-md.blade.php';
             if (!file_exists($viewPath)) {
                 $msg = 'Markdown view file not found: '.$viewPath;
 
@@ -35,7 +44,7 @@ class GenerateChangelogMdCommand extends BaseCommand
             }
 
             File::put(FileHandler::pathChangelogMd(), view(
-                Config::get('releasechangelog.markdown-view-path').DIRECTORY_SEPARATOR.'changelog-md',
+                Config::get('releasechangelog.markdown-view-path').\DIRECTORY_SEPARATOR.'changelog-md',
                 ['changelog' => $changelogData]
             ));
 

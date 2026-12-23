@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Tests\Commands;
 
 use Illuminate\Support\Facades\Artisan;
@@ -14,87 +23,96 @@ class ReleaseChangelogTest extends TestCase
         file_put_contents(FileHandler::pathChangelog(), '{"unreleased":{"name":"tbd","date":"","release":false,"feat":[{"message":"first impl"}]}}');
     }
 
-    public function test_handle_command()
+    public function testHandleCommand(): void
     {
         $this->withoutMockingConsoleOutput()
-            ->artisan("changelog:release", ["--releasename" => "FooBar 1"]);
+            ->artisan('changelog:release', ['--releasename' => 'FooBar 1'])
+        ;
         // capture the text output from the command
         $result = Artisan::output();
         // use standard text assertions
-        $this->assertEquals("", $result);
+        self::assertSame('', $result);
 
-
-        $this->assertEquals(
+        self::assertSame(
             '1.0.1',
             app('releasechangelog.version')->showVersion('min')
         );
     }
 
-    public function test_handle_command_successfull()
+    public function testHandleCommandSuccessfull(): void
     {
-
         $this->artisan('changelog:release  --releasename="FooBar 1"')->assertOk();
     }
 
-    public function test_handle_command_with_question_check()
+    public function testHandleCommandWithQuestionCheck(): void
     {
         $this->artisan('changelog:release')
             ->expectsQuestion('What is releasename ?', 'fooBar 1')
-            ->assertOk();
+            ->assertOk()
+        ;
 
-        $this->assertEquals(
-            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog()))
-            , '{"unreleased":{"name":"tbd","date":"","release":false},"1.0.1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}');
+        self::assertSame(
+            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog())),
+            '{"unreleased":{"name":"tbd","date":"","release":false},"1.0.1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}'
+        );
     }
 
-    public function test_handle_command_major()
+    public function testHandleCommandMajor(): void
     {
         $this->artisan('changelog:release --releasename="fooBar 1" --type="major"')
-            ->assertOk();
+            ->assertOk()
+        ;
 
-        $this->assertEquals(
-            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog()))
-            , '{"unreleased":{"name":"tbd","date":"","release":false},"2.0.0":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}');
+        self::assertSame(
+            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog())),
+            '{"unreleased":{"name":"tbd","date":"","release":false},"2.0.0":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}'
+        );
     }
 
-    public function test_handle_command_minor()
+    public function testHandleCommandMinor(): void
     {
         $this->artisan('changelog:release --releasename="fooBar 1" --type="minor"')
-            ->assertOk();
+            ->assertOk()
+        ;
 
-        $this->assertEquals(
-            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog()))
-            , '{"unreleased":{"name":"tbd","date":"","release":false},"1.1.0":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}');
+        self::assertSame(
+            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog())),
+            '{"unreleased":{"name":"tbd","date":"","release":false},"1.1.0":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}'
+        );
     }
 
-    public function test_handle_command_patch()
+    public function testHandleCommandPatch(): void
     {
         $this->artisan('changelog:release --releasename="fooBar 1" --type="patch"')
-            ->assertOk();
+            ->assertOk()
+        ;
 
-        $this->assertEquals(
-            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog()))
-            , '{"unreleased":{"name":"tbd","date":"","release":false},"1.0.1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}');
+        self::assertSame(
+            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog())),
+            '{"unreleased":{"name":"tbd","date":"","release":false},"1.0.1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}'
+        );
     }
 
-
-    public function test_handle_command_prerelease()
+    public function testHandleCommandPrerelease(): void
     {
         $this->artisan('changelog:release --releasename="fooBar 1" --type="rc"')
-            ->assertOk();
+            ->assertOk()
+        ;
 
-        $this->assertEquals(
-            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog()))
-            , '{"unreleased":{"name":"tbd","date":"","release":false},"1.0.0.rc1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}');
+        self::assertSame(
+            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog())),
+            '{"unreleased":{"name":"tbd","date":"","release":false},"1.0.0.rc1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}'
+        );
     }
 
-    public function test_handle_command_wihtou_args()
+    public function testHandleCommandWihtouArgs(): void
     {
         $this->artisan('changelog:release')
             ->expectsQuestion('What is releasename ?', null)
-            ->assertFailed();
+            ->assertFailed()
+        ;
 
-        $this->assertEquals(
+        self::assertSame(
             'label: v
 major: 1
 minor: 0
@@ -105,23 +123,27 @@ buildmetadata:
 timestamp:
   date:
   timestamp:
-', file_get_contents(FileHandler::pathVersion()));
+',
+            file_get_contents(FileHandler::pathVersion())
+        );
     }
 
-    public function test_handle_command_with_json_flag()
+    public function testHandleCommandWithJsonFlag(): void
     {
         $this->withoutMockingConsoleOutput()
-            ->artisan('changelog:release', ['--releasename' => 'FooBar JSON', '--type' => 'patch', '--json' => true]);
+            ->artisan('changelog:release', ['--releasename' => 'FooBar JSON', '--type' => 'patch', '--json' => true])
+        ;
         $output = json_decode(trim(Artisan::output()), true);
-        $this->assertTrue($output['success']);
-        $this->assertArrayHasKey('version', $output);
+        self::assertTrue($output['success']);
+        self::assertArrayHasKey('version', $output);
     }
 
-    public function test_handle_command_invalid_type_with_json_flag()
+    public function testHandleCommandInvalidTypeWithJsonFlag(): void
     {
         $this->withoutMockingConsoleOutput()
-            ->artisan('changelog:release', ['--releasename' => 'FooBar JSON', '--type' => 'invalid', '--json' => true]);
+            ->artisan('changelog:release', ['--releasename' => 'FooBar JSON', '--type' => 'invalid', '--json' => true])
+        ;
         $output = json_decode(trim(Artisan::output()), true);
-        $this->assertArrayHasKey('error', $output);
+        self::assertArrayHasKey('error', $output);
     }
 }
