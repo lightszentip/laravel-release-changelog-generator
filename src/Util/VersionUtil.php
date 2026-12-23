@@ -60,13 +60,17 @@ class VersionUtil
     }
 
     /**
+     * @api
+     *
+     * @deprecated since 1.2.0, it replaces an existing version without a warning, use ChangelogStorage::release()
+     *
      * @param array<string, mixed> $decoded_json
      *
      * @return array<string, mixed>
      */
     public static function generateChangelogWithNewVersion(array $decoded_json, string $name, string $formatType = 'changelogversion'): array
     {
-        $currentVersion = app(Constants::APP_VERSION)->showVersion($formatType);
+        $currentVersion = app(Constants::APP_VERSION)->changelogKey(app(Constants::APP_VERSION_HANDLING)->getContent(), $formatType);
         $dateNow = new \DateTimeImmutable();
         $decoded_json[$currentVersion] = $decoded_json['unreleased'];
         $decoded_json[$currentVersion]['name'] = $name;

@@ -11,14 +11,11 @@
 
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Commands;
 
-use Illuminate\Support\Facades\File;
-use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
+use Lightszentip\LaravelReleaseChangelogGenerator\Util\ChangelogEntries;
 
 /** @psalm-api */
 class SuggestRelease extends BaseCommand
 {
-    private const array META_KEYS = ['name', 'date', 'release', 'modules'];
-
     private const array MAJOR_TYPES = ['breaking'];
 
     private const array MINOR_TYPES = ['feat', 'feature'];
@@ -29,17 +26,7 @@ class SuggestRelease extends BaseCommand
     public function handle(): int
     {
         try {
-            $decoded_json = json_decode(File::get(FileHandler::pathChangelog()), true);
-
-            if (!\is_array($decoded_json) || !\array_key_exists('unreleased', $decoded_json)) {
-                $msg = 'No changelog file or unreleased section found';
-
-                return $this->isJson() ? $this->errorJson($msg) : $this->failure($msg);
-            }
-
-            /** @var array<string, mixed> $unreleased */
-            $unreleased = $decoded_json['unreleased'];
-            [$type, $reason] = $this->determineType($unreleased);
+            [$type, $reason] = $this->determineType($this->storage()->readUnreleased());
 
             if ($this->isJson()) {
                 return $this->outputJson(['type' => $type, 'reason' => $reason]);
@@ -58,12 +45,10 @@ class SuggestRelease extends BaseCommand
      * @param array<string, mixed> $unreleased
      *
      * @return array{0: string, 1: string}
-     *
-     * @psalm-mutation-free
      */
     private function determineType(array $unreleased): array
     {
-        $types = $this->collectTypes($unreleased);
+        $types = ChangelogEntries::types($unreleased);
 
         foreach (self::MAJOR_TYPES as $major) {
             if (\in_array($major, $types, true)) {
@@ -82,24 +67,5 @@ class SuggestRelease extends BaseCommand
         }
 
         return ['patch', 'Only patch-level types ('.implode(', ', $types).') found in unreleased entries'];
-    }
-
-    /**
-     * @param array<string, mixed> $unreleased
-     *
-     * @return list<string>
-     *
-     * @psalm-pure
-     */
-    private function collectTypes(array $unreleased): array
-    {
-        $types = [];
-        foreach ($unreleased as $key => $value) {
-            if (!\in_array($key, self::META_KEYS, true) && \is_array($value) && \count($value) > 0) {
-                $types[] = $key;
-            }
-        }
-
-        return $types;
     }
 }

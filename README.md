@@ -24,6 +24,8 @@ See [ROADMAP](ROADMAP.md) for new functions.
  0.4.x                       | >=8.2 | 11              
  1.0.x                       | >=8.3 | 11, 12              
  1.1.x                       | >=8.4 | 12, 13              
+ 1.2.x                       | >=8.4 | 12, 13
+
 ## Installation
 
 You can install the package via Composer:
@@ -55,6 +57,48 @@ Options: `--type`, `--message`, `--issue` (optional issue reference), `--module`
 
 You can find the result in resources/.changes/changelog.json
 
+### One file per entry (fewer merge conflicts)
+
+If several branches add entries to `changelog.json`, Git often reports merge conflicts. With the following setting in
+`config/releasechangelog.php`, `changelog:add` creates a separate file for each entry instead:
+
+```php
+'unreleased_mode' => 'files', // default: 'single'
+```
+
+The files are stored next to `changelog.json`, for example
+`resources/.changes/unreleased/20261223101500-core-feat-1a2b3c4d.json`. Commit them with your change. You can also create
+them by hand, any name with the extension `.json` works:
+
+```json
+{
+  "type": "feat",
+  "module": "core",
+  "message": "Module feature",
+  "issue": "42"
+}
+```
+
+`type` and `message` are required, `module` and `issue` are optional. All values must be strings, and other keys are not
+allowed.
+
+- The setting only controls where `changelog:add` writes. `changelog:show`, `changelog:suggest-release`,
+  `changelog:generate-md` and the release commands always use the entries from both places.
+- A release moves all entries to the new version in `changelog.json` and deletes the entry files.
+- An invalid entry file stops the command with an error that names the file. Nothing is changed in this case.
+- If your application reads `changelog.json` directly, it does not see entry files before the release.
+
+### Restrict the types
+
+By default, every type is allowed. To detect typing errors, list the allowed types:
+
+```php
+'allowed_types' => ['breaking', 'feat', 'fix', 'docs'],
+```
+
+This applies to `changelog:add` and to entry files, but not to entries that are already in `changelog.json`. The names
+`name`, `date`, `release` and `modules` are reserved and can never be used as a type.
+
 ### Release the changelog
 
 ```shell
@@ -63,6 +107,9 @@ php artisan changelog:release --releasename="My First Release" --type=patch
 
 This updates the version.yml to the next patch version and add in the changelog.json a new release with all current
 changelog items.
+
+A release is rejected without changes to the version if there are no unreleased entries or if the version already exists in
+the changelog. This also applies to `changelog:set-release`.
 
 ### Set a specific release version:
 
@@ -116,7 +163,11 @@ app('releasechangelog.version')->showVersion($format)
 
 ### Config
 
-````prerelease```` set to false to remove the "rc" part from version
+Set `prerelease` to `false` to remove the "rc" part from displayed versions: the Blade directive, `showVersion()` and
+`changelog:show-version`. The version in `changelog.json` always contains it, otherwise a release candidate and the final
+version would have the same key.
+
+See above for `unreleased_mode` and `allowed_types`.
 
 To use another pre-release name as 'rc', change it on version.yml direct.
 
@@ -139,9 +190,38 @@ timestamp:
 
 #### changelog.json
 
-```
-{"unreleased":{"name":"tbd","date":"","release":false},
-"1.0.1.rc0":{"name":"My First Release","date":"2022-12-22 23:56:34","release":true,"feat":[{"message":"My first feature"},{"message":"Implement the whole function for magic"}]}}
+```json
+{
+  "unreleased": {
+    "name": "tbd",
+    "date": "",
+    "release": false
+  },
+  "1.0.1": {
+    "name": "My First Release",
+    "date": "2022-12-22 23:56:34",
+    "release": true,
+    "feat": [
+      {
+        "message": "My first feature"
+      },
+      {
+        "message": "Implement the whole function for magic"
+      }
+    ],
+    "modules": [
+      {
+        "name": "core",
+        "fix": [
+          {
+            "message": "Fix the magic",
+            "issue": "42"
+          }
+        ]
+      }
+    ]
+  }
+}
 ```
 
 ## AI & Pipeline Integration
@@ -193,22 +273,35 @@ The package ships a standalone MCP server that AI tools (Claude, Cursor, etc.) c
          "command": "vendor/bin/changelog-mcp",
          "env": {
            "CHANGELOG_PATH": "resources/.changes/changelog.json",
-           "VERSION_PATH":   "resources/.version/version.yml"
+           "VERSION_PATH":   "resources/.version/version.yml",
+           "CHANGELOG_UNRELEASED_MODE": "single",
+           "CHANGELOG_ALLOWED_TYPES": ""
          }
        }
      }
    }
    ```
 
+The server does not read the Laravel config. If you change `unreleased_mode` or `allowed_types`, set the same values here:
+
+| Variable | Description |
+|----------|-------------|
+| `CHANGELOG_UNRELEASED_MODE` | `single` (default) or `files` |
+| `CHANGELOG_ALLOWED_TYPES` | Comma-separated list, for example `feat,fix`. Empty allows every type |
+
+*Limitation*: The server always uses the default `version_formats` and shows the "rc" part even if `prerelease` is `false`.
+If you changed the format `changelogversion`, create releases with `php artisan changelog:release` instead of
+`create_release`, otherwise the versions in `changelog.json` have different formats.
+
 **Available MCP Tools:**
 
 | Tool | Description |
 |------|-------------|
-| `add_entry` | Add a changelog entry to unreleased (`type`, `message`, optional `module`/`issue`) |
-| `get_unreleased` | Return the current unreleased section |
+| `add_entry` | Add an unreleased entry (`type`, `message`, optional `module`/`issue`). Returns the file name in `files` mode |
+| `get_unreleased` | Return all unreleased entries, including entry files |
 | `get_version` | Return the current version (optional `format` parameter) |
 | `list_releases` | List all released versions |
-| `create_release` | Bump version and create a new release (`name`, `type`: patch/minor/major/rc) |
+| `create_release` | Bump version and create a new release from all unreleased entries (`name`, `type`: patch/minor/major/rc) |
 
 ## Testing
 

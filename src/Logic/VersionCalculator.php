@@ -54,20 +54,16 @@ class VersionCalculator
     }
 
     /**
-     * Increments the prerelease version number or initializes it to 0 if null.
+     * Increments the prerelease version number, the first prerelease has number 1.
      *
      * @param array $yamlVersionConfig The version configuration array containing major, minor, patch, and prereleasenumber keys
      *
-     * @return array The updated version configuration array with incremented or initialized prerelease number
+     * @return array The updated version configuration array with incremented prerelease number
      */
     /** @psalm-pure */
     public static function incrementPreRelease(array $yamlVersionConfig): array
     {
-        if (null === $yamlVersionConfig['prereleasenumber']) {
-            $yamlVersionConfig['prereleasenumber'] = 0;
-        } else {
-            ++$yamlVersionConfig['prereleasenumber'];
-        }
+        $yamlVersionConfig['prereleasenumber'] = (int) ($yamlVersionConfig['prereleasenumber'] ?? 0) + 1;
 
         return $yamlVersionConfig;
     }
@@ -109,5 +105,25 @@ class VersionCalculator
         $yamlVersionConfig['prereleasenumber'] = 0;
 
         return $yamlVersionConfig;
+    }
+
+    /**
+     * Calculates the next version without saving it.
+     *
+     * @param array  $yamlVersionConfig The version configuration array containing major, minor, patch, and prereleasenumber keys
+     * @param string $type              patch, minor, major, rc or timestamp (keeps the version number)
+     *
+     * @return array The updated version configuration array
+     */
+    /** @psalm-pure */
+    public static function incrementByType(array $yamlVersionConfig, string $type): array
+    {
+        return match ($type) {
+            'patch' => self::incrementPatch($yamlVersionConfig),
+            'minor' => self::incrementMinor($yamlVersionConfig),
+            'major' => self::incrementMajor($yamlVersionConfig),
+            'rc' => self::incrementPreRelease($yamlVersionConfig),
+            default => $yamlVersionConfig,
+        };
     }
 }

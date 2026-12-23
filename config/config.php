@@ -33,7 +33,13 @@ return [
         'prerelease' => '{prerelease}{prereleasenumber}',
     ],
 
-    // Is prerelease active
+    // Where changelog:add writes new entries: 'single' (changelog.json) or 'files' (one file per entry in .changes/unreleased)
+    'unreleased_mode' => 'single',
+
+    // List of allowed types for new entries and entry files, null allows every type
+    'allowed_types' => null,
+
+    // Show the prerelease part in displayed versions, the version in changelog.json always contains it
     'prerelease' => true,
 
     'blade-directive' => 'releasechangelog',

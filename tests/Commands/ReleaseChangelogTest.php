@@ -51,10 +51,7 @@ class ReleaseChangelogTest extends TestCase
             ->assertOk()
         ;
 
-        self::assertSame(
-            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog())),
-            '{"unreleased":{"name":"tbd","date":"","release":false},"1.0.1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}'
-        );
+        self::assertChangelog('{"unreleased":{"name":"tbd","date":"","release":false},"1.0.1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}');
     }
 
     public function testHandleCommandMajor(): void
@@ -63,10 +60,7 @@ class ReleaseChangelogTest extends TestCase
             ->assertOk()
         ;
 
-        self::assertSame(
-            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog())),
-            '{"unreleased":{"name":"tbd","date":"","release":false},"2.0.0":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}'
-        );
+        self::assertChangelog('{"unreleased":{"name":"tbd","date":"","release":false},"2.0.0":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}');
     }
 
     public function testHandleCommandMinor(): void
@@ -75,10 +69,7 @@ class ReleaseChangelogTest extends TestCase
             ->assertOk()
         ;
 
-        self::assertSame(
-            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog())),
-            '{"unreleased":{"name":"tbd","date":"","release":false},"1.1.0":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}'
-        );
+        self::assertChangelog('{"unreleased":{"name":"tbd","date":"","release":false},"1.1.0":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}');
     }
 
     public function testHandleCommandPatch(): void
@@ -87,10 +78,7 @@ class ReleaseChangelogTest extends TestCase
             ->assertOk()
         ;
 
-        self::assertSame(
-            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog())),
-            '{"unreleased":{"name":"tbd","date":"","release":false},"1.0.1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}'
-        );
+        self::assertChangelog('{"unreleased":{"name":"tbd","date":"","release":false},"1.0.1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}');
     }
 
     public function testHandleCommandPrerelease(): void
@@ -99,10 +87,7 @@ class ReleaseChangelogTest extends TestCase
             ->assertOk()
         ;
 
-        self::assertSame(
-            preg_replace('/\"date\"\:\".*?\"\,/s', '"date":"",', file_get_contents(FileHandler::pathChangelog())),
-            '{"unreleased":{"name":"tbd","date":"","release":false},"1.0.0.rc1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}'
-        );
+        self::assertChangelog('{"unreleased":{"name":"tbd","date":"","release":false},"1.0.0.rc1":{"name":"fooBar 1","date":"","release":true,"feat":[{"message":"first impl"}]}}');
     }
 
     public function testHandleCommandWihtouArgs(): void
