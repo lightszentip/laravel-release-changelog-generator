@@ -44,9 +44,9 @@ class Version
      *
      * @param array<string, mixed> $version content of version.yml
      */
-    public function changelogKey(array $version): string
+    public function changelogKey(array $version, string $format = 'changelogversion'): string
     {
-        return $this->format('changelogversion', $version, true);
+        return $this->format($format, $version, true);
     }
 
     /**

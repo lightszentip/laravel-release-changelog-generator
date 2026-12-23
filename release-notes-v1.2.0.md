@@ -16,7 +16,7 @@
 
 - **One-time reformatting**: The first write access changes the format of the whole `changelog.json`. Merge open branches with changelog entries first, or commit the new format separately.
 - **Published config**: The new keys are optional. Add `unreleased_mode` and `allowed_types` to `config/releasechangelog.php` to use them.
-- **Published Blade view**: If you published `changelog-md.blade.php`, publish it again or replace `{{ $moduleName }}` with `{{ $moduleData['name'] ?? $moduleName }}`. Otherwise `CHANGELOG.md` shows the index instead of the module name.
+- **Published Blade view**: If you published `changelog-md.blade.php`, replace `{{ $moduleName }}` with `{{ $moduleData['name'] ?? $moduleName }}`, or overwrite your copy with `php artisan vendor:publish --tag=releasechangelog-views --force`. Otherwise `CHANGELOG.md` shows the index instead of the module name. Do not use `--force` with the tag `resources`: it also replaces `changelog.json` and `version.yml` with empty templates.
 - **`changelog:suggest-release`**: Entries inside modules now count, so the command can suggest `minor` or `major` where it suggested `patch` before.
 - **Rejected releases**: `changelog:release` and `changelog:set-release` now fail if there are no unreleased entries or if the version already exists. Check this if a pipeline creates releases automatically.
 - **`prerelease: false`**: The setting had no effect before. Displayed versions no longer contain the "rc" part if it is set. Versions in `changelog.json` still do.

@@ -14,6 +14,7 @@ namespace Lightszentip\LaravelReleaseChangelogGenerator\Tests\Commands;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Config;
 use Lightszentip\LaravelReleaseChangelogGenerator\Tests\TestCase;
+use Lightszentip\LaravelReleaseChangelogGenerator\Util\ChangelogStorage;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Process\Process;
@@ -267,6 +268,19 @@ class UnreleasedFilesTest extends TestCase
         } finally {
             (new Filesystem())->deleteDirectory($repository);
         }
+    }
+
+    public function testSpacesAroundTheTypeAreIgnored(): void
+    {
+        self::putEntryFile('1.json', ['type' => ' breaking ', 'message' => 'x']);
+        self::assertSame('major', json_decode($this->runCommand('changelog:suggest-release', ['--json' => true])[1], true)['type']);
+        (new ChangelogStorage(FileHandler::pathChangelog()))->add(' fix ', 'y');
+        self::assertSame([['message' => 'y']], self::changelog()['unreleased']['fix']);
+
+        self::putEntryFile('2.json', ['type' => 'modules ', 'message' => 'x']);
+        [$exitCode, $output] = $this->runCommand('changelog:show');
+        self::assertSame(1, $exitCode);
+        self::assertStringContainsString('2.json', $output);
     }
 
     private function useFiles(): void

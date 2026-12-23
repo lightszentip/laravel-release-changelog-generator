@@ -135,7 +135,20 @@ class VersionHandling
     }
 
     /**
-     * Save new contents to the version file with an updated timestamp.
+     * @param array<string, mixed> $contents
+     *
+     * @return array<string, mixed>
+     */
+    public static function withCurrentTimestamp(array $contents): array
+    {
+        $contents['timestamp']['timestamp'] = time();
+        $contents['timestamp']['date'] = date('Y-m-d H:i');
+
+        return $contents;
+    }
+
+    /**
+     * Save new contents to the version file without changing them.
      *
      * @param array<string, mixed> $contents
      */
@@ -143,7 +156,7 @@ class VersionHandling
     {
         $this->previous = ['file' => file_get_contents($this->yamlPath), 'contents' => $this->yamlContents];
         $this->yamlContents = $contents;
-        $this->saveYamlContent();
+        $this->writeFile(Yaml::dump($contents));
     }
 
     /**
@@ -168,8 +181,7 @@ class VersionHandling
      */
     private function saveYamlContent(): void
     {
-        $this->yamlContents['timestamp']['timestamp'] = time();
-        $this->yamlContents['timestamp']['date'] = date('Y-m-d H:i');
+        $this->yamlContents = self::withCurrentTimestamp($this->yamlContents);
         $this->writeFile(Yaml::dump($this->yamlContents));
     }
 

@@ -13,8 +13,10 @@ namespace Lightszentip\LaravelReleaseChangelogGenerator\Tests\Commands;
 
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Config;
+use Lightszentip\LaravelReleaseChangelogGenerator\ServiceProvider;
 use Lightszentip\LaravelReleaseChangelogGenerator\Tests\TestCase;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
+use Lightszentip\LaravelReleaseChangelogGenerator\Util\VersionUtil;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class PrereleaseVersionTest extends TestCase
@@ -54,6 +56,23 @@ class PrereleaseVersionTest extends TestCase
         Config::set('releasechangelog.prerelease', true);
         self::assertSame('1.0.0[rc2]', app('releasechangelog.version')->showVersion('min'));
         self::assertSame([0, '1.0.0.rc2'], $this->runCommand('changelog:show-version', ['--format' => 'changelogversion']));
+    }
+
+    public function testDeprecatedMethodKeepsReleaseCandidatesApart(): void
+    {
+        Config::set('releasechangelog.prerelease', false);
+        $changelog = ['unreleased' => ['fix' => [['message' => 'x']]]];
+        foreach (['1.0.0.rc1', '1.0.0.rc2'] as $version) {
+            VersionUtil::updateVersionByType('rc');
+            $changelog = VersionUtil::generateChangelogWithNewVersion($changelog, 'x');
+            self::assertArrayHasKey($version, $changelog);
+        }
+    }
+
+    public function testViewCanBePublishedWithoutTheDataFiles(): void
+    {
+        $paths = ServiceProvider::pathsToPublish(ServiceProvider::class, 'releasechangelog-views');
+        self::assertSame([resource_path('views/changelog-md.blade.php')], array_values($paths));
     }
 
     private function releaseCandidate(): void

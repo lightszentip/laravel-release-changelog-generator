@@ -13,6 +13,7 @@ namespace Lightszentip\LaravelReleaseChangelogGenerator\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Config;
+use Lightszentip\LaravelReleaseChangelogGenerator\Logic\VersionHandling;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\ChangelogStorage;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\Constants;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
@@ -76,6 +77,8 @@ abstract class BaseCommand extends Command
     {
         $versionHandling = app(Constants::APP_VERSION_HANDLING);
         $version = app(Constants::APP_VERSION);
+        // The version key can contain the timestamp, so it must be set before the key is calculated
+        $versionContent = VersionHandling::withCurrentTimestamp($versionContent);
 
         $this->storage()->release(
             $name,

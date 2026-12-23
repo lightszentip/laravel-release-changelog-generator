@@ -68,6 +68,11 @@ class ServiceProvider extends IlluminateServiceProvider
                 __DIR__.'/../resources/.changes/changelog.json' => resource_path('.changes/changelog.json'),
                 __DIR__.'/../resources/views/changelog-md.blade.php' => resource_path('views/changelog-md.blade.php'),
             ], 'resources');
+
+            // Separate tag, because --force with the tag "resources" also overwrites the changelog and the version
+            $this->publishes([
+                __DIR__.'/../resources/views/changelog-md.blade.php' => resource_path('views/changelog-md.blade.php'),
+            ], 'releasechangelog-views');
         }
 
         Blade::directive(

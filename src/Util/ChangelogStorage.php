@@ -87,10 +87,11 @@ class ChangelogStorage
      */
     public function add(string $type, string $message, string $module = '', string $issue = ''): ?string
     {
+        $type = trim($type);
         if (!\in_array($this->mode, [self::MODE_SINGLE, self::MODE_FILES], true)) {
             throw new \InvalidArgumentException("Unknown mode for unreleased entries \"{$this->mode}\", allowed: ".self::MODE_SINGLE.', '.self::MODE_FILES);
         }
-        if ('' === trim($type) || '' === trim($message)) {
+        if ('' === $type || '' === trim($message)) {
             throw new \InvalidArgumentException('type and message are required');
         }
         $this->checkType($type);
@@ -235,6 +236,8 @@ class ChangelogStorage
                 throw new \RuntimeException("Invalid entry file {$path}: \"{$key}\" is required");
             }
         }
+
+        $entry['type'] = trim($entry['type']);
 
         try {
             $this->checkType($entry['type']);

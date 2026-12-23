@@ -164,6 +164,19 @@ class ReleaseEntriesTest extends TestCase
         }
     }
 
+    public function testVersionKeyContainsTheNewTimestamp(): void
+    {
+        Config::set('releasechangelog.version_formats.changelogversion', '{major}.{minor}.{patch}-{timestamp}');
+        file_put_contents(FileHandler::pathVersion(), "major: 1\nminor: 0\npatch: 0\nprerelease: rc\nprereleasenumber: 0\ntimestamp:\n    date: '2023-11-14 22:13'\n    timestamp: 1700000000\n");
+        self::putChangelog('{"unreleased":{"fix":[{"message":"x"}]},"1.0.0-1700000000":{"name":"Old","date":"","release":true}}');
+
+        [$exitCode, $output] = $this->runCommand('changelog:release', ['--releasename' => 'x', '--type' => 'timestamp']);
+        self::assertSame(0, $exitCode, $output);
+        $key = app('releasechangelog.version')->showVersion('changelogversion');
+        self::assertNotSame('1.0.0-1700000000', $key);
+        self::assertSame(['unreleased', '1.0.0-1700000000', $key], array_keys(self::changelog()));
+    }
+
     private static function skipAsRoot(): void
     {
         if (\function_exists('posix_geteuid') && 0 === posix_geteuid()) {
