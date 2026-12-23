@@ -1,22 +1,23 @@
 <?php
 
-// config for Lightszentip/LaravelReleaseChangelogGenerator
-return [
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
 
-    /**
-     * Path where the changelog file exists or should create
-     */
+return [
+    // Path where the changelog file exists or should create
     'path' => resource_path(),
     'version_path' => resource_path(),
 
-    /**
-     * Type of version mode change
-     */
-    //'version_mode' => 'increment', # or 'increment',
+    // Type of version mode change
+    // 'version_mode' => 'increment', # or 'increment',
 
-    /**
-     * Version default format
-     */
+    // Version default format
     'version_format_default' => 'version {major}.{minor}.{patch}.{prerelease}{prereleasenumber} [{buildmetadata}] (timestamp {timestamp})',
 
     'version_formats' => [
@@ -32,15 +33,12 @@ return [
         'prerelease' => '{prerelease}{prereleasenumber}',
     ],
 
-    /**
-     * Is prerelease active
-     */
+    // Is prerelease active
     'prerelease' => true,
 
     'blade-directive' => 'releasechangelog',
 
     'markdown-path' => base_path(),
 
-    'markdown-view-path' => '.' . DIRECTORY_SEPARATOR,
-
+    'markdown-view-path' => '.'.DIRECTORY_SEPARATOR,
 ];

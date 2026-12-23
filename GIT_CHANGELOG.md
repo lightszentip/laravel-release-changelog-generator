@@ -10,6 +10,12 @@
 ### Miscellaneous Tasks
 
 - Update dev dependencies (psalm/plugin-phpunit, pest v5)
+- Update psalm plugin, release-drafter v8 and symfony/yaml (#285)
+- Remove workarounds for the unstable Psalm 7 builds (#288)
+
+### Styling
+
+- Enforce PHP-CS-Fixer in CI and apply the code style (#287)
 
 ## [1.1.0] - 2026-04-24
 

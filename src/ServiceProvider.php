@@ -1,6 +1,5 @@
 <?php
 
-
 /*
  * This file is part of Laravel Release Changelog Generator
  *
@@ -19,10 +18,10 @@ use Lightszentip\LaravelReleaseChangelogGenerator\Commands\AddChangelog;
 use Lightszentip\LaravelReleaseChangelogGenerator\Commands\GenerateChangelogMdCommand;
 use Lightszentip\LaravelReleaseChangelogGenerator\Commands\ListChangelog;
 use Lightszentip\LaravelReleaseChangelogGenerator\Commands\ReleaseChangelog;
-use Lightszentip\LaravelReleaseChangelogGenerator\Commands\ShowChangelog;
-use Lightszentip\LaravelReleaseChangelogGenerator\Commands\SuggestRelease;
 use Lightszentip\LaravelReleaseChangelogGenerator\Commands\SetReleaseChangelog;
+use Lightszentip\LaravelReleaseChangelogGenerator\Commands\ShowChangelog;
 use Lightszentip\LaravelReleaseChangelogGenerator\Commands\ShowVersion;
+use Lightszentip\LaravelReleaseChangelogGenerator\Commands\SuggestRelease;
 use Lightszentip\LaravelReleaseChangelogGenerator\Commands\UpdateVersion;
 use Lightszentip\LaravelReleaseChangelogGenerator\Logic\Version;
 use Lightszentip\LaravelReleaseChangelogGenerator\Logic\VersionHandling;

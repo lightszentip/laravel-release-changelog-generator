@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Logic;
 
 use Illuminate\Support\Facades\Config;
@@ -10,15 +19,11 @@ class VersionHandling
 {
     /**
      * The parsed YAML contents from the version file.
-     *
-     * @var mixed
      */
     protected mixed $yamlContents;
 
     /**
      * The file path to the version.yml file.
-     *
-     * @var string
      */
     protected string $yamlPath;
 
@@ -30,7 +35,7 @@ class VersionHandling
      */
     public function __construct()
     {
-        $this->yamlPath = Config::get('releasechangelog.version_path') . DIRECTORY_SEPARATOR . '.version' . DIRECTORY_SEPARATOR . 'version.yml';
+        $this->yamlPath = Config::get('releasechangelog.version_path').\DIRECTORY_SEPARATOR.'.version'.\DIRECTORY_SEPARATOR.'version.yml';
         $this->yamlContents = Yaml::parse(file_get_contents($this->yamlPath));
     }
 
@@ -39,8 +44,6 @@ class VersionHandling
      *
      * Uses the VersionCalculator to increment the minor version in the YAML contents
      * and automatically saves the updated version with a new timestamp.
-     *
-     * @return void
      */
     public function incrementMinor(): void
     {
@@ -53,8 +56,6 @@ class VersionHandling
      *
      * Uses the VersionCalculator to increment the major version in the YAML contents
      * and automatically saves the updated version with a new timestamp.
-     *
-     * @return void
      */
     public function incrementMajor(): void
     {
@@ -67,8 +68,6 @@ class VersionHandling
      *
      * Uses the VersionCalculator to increment the patch version in the YAML contents
      * and automatically saves the updated version with a new timestamp.
-     *
-     * @return void
      */
     public function incrementPatch(): void
     {
@@ -81,8 +80,6 @@ class VersionHandling
      *
      * Uses the VersionCalculator to increment the pre-release version in the YAML contents
      * and automatically saves the updated version with a new timestamp.
-     *
-     * @return void
      */
     public function incrementPreRelease(): void
     {
@@ -99,7 +96,6 @@ class VersionHandling
      * @param int $major The major version number to set
      * @param int $minor The minor version number to set
      * @param int $patch The patch version number to set
-     * @return void
      */
     public function updateVersion(int $major, int $minor, int $patch): void
     {
@@ -112,8 +108,6 @@ class VersionHandling
      *
      * Saves the current YAML contents to file, which automatically updates the timestamp
      * to the current time without modifying any version numbers.
-     *
-     * @return void
      */
     public function updateTimestamp(): void
     {
@@ -138,13 +132,11 @@ class VersionHandling
      *
      * Updates the timestamp fields in the YAML contents with the current time
      * and date, then writes the entire contents back to the version.yml file.
-     *
-     * @return void
      */
     private function saveYamlContent(): void
     {
         $this->yamlContents['timestamp']['timestamp'] = time();
-        $this->yamlContents['timestamp']['date'] = date("Y-m-d H:i");
+        $this->yamlContents['timestamp']['date'] = date('Y-m-d H:i');
         file_put_contents($this->yamlPath, Yaml::dump($this->yamlContents));
     }
 }

@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Tests\Commands;
 
 use Illuminate\Support\Facades\Artisan;
@@ -8,66 +17,65 @@ use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
 
 class ShowVersionTest extends TestCase
 {
-
     protected function setUp(): void
     {
         parent::setUp();
         file_put_contents(FileHandler::pathChangelog(), '{"unreleased":{"name":"tbd","date":"","release":false,"feat":[{"message":"first impl"}]}}');
-
     }
 
-    public function test_handle_command()
+    public function testHandleCommand(): void
     {
-
         $this->withoutMockingConsoleOutput()
-            ->artisan("changelog:show-version");
+            ->artisan('changelog:show-version')
+        ;
         // capture the text output from the command
         $result = Artisan::output();
         // use standard text assertions
         $result = str_replace("\r", '', $result);
-        $this->assertEquals("1.0.0 [] \n", $result);
-
+        self::assertSame("1.0.0 [] \n", $result);
     }
 
-    public function test_handle_command_successfull()
+    public function testHandleCommandSuccessfull(): void
     {
-
-        $this->artisan('changelog:show-version')->expectsOutput("1.0.0 [] ")
-            ->assertOk();
+        $this->artisan('changelog:show-version')->expectsOutput('1.0.0 [] ')
+            ->assertOk()
+        ;
     }
 
-    public function test_handle_command_with_args_successfull()
+    public function testHandleCommandWithArgsSuccessfull(): void
     {
-
-        $this->artisan('changelog:show-version --format="version"')->expectsOutput("1.0.0")
-            ->assertOk();
+        $this->artisan('changelog:show-version --format="version"')->expectsOutput('1.0.0')
+            ->assertOk()
+        ;
     }
 
-
-    public function test_handle_command_with_args_zero_prereleasenumber()
+    public function testHandleCommandWithArgsZeroPrereleasenumber(): void
     {
         $this->artisan('changelog:release --releasename="fooBar 2" --type="rc"')
-            ->assertOk();
+            ->assertOk()
+        ;
 
-        $this->artisan('changelog:show-version --format="min"')->expectsOutput("1.0.0[rc1]")
-            ->assertOk();
+        $this->artisan('changelog:show-version --format="min"')->expectsOutput('1.0.0[rc1]')
+            ->assertOk()
+        ;
     }
 
-    public function test_handle_command_with_json_flag()
+    public function testHandleCommandWithJsonFlag(): void
     {
         $this->withoutMockingConsoleOutput()
-            ->artisan('changelog:show-version', ['--json' => true]);
+            ->artisan('changelog:show-version', ['--json' => true])
+        ;
         $output = json_decode(trim(Artisan::output()), true);
-        $this->assertArrayHasKey('version', $output);
-        $this->assertNotEmpty($output['version']);
+        self::assertArrayHasKey('version', $output);
+        self::assertNotEmpty($output['version']);
     }
 
-    public function test_handle_command_with_format_and_json_flag()
+    public function testHandleCommandWithFormatAndJsonFlag(): void
     {
         $this->withoutMockingConsoleOutput()
-            ->artisan('changelog:show-version', ['--format' => 'version', '--json' => true]);
+            ->artisan('changelog:show-version', ['--format' => 'version', '--json' => true])
+        ;
         $output = json_decode(trim(Artisan::output()), true);
-        $this->assertEquals('1.0.0', $output['version']);
+        self::assertSame('1.0.0', $output['version']);
     }
-
 }

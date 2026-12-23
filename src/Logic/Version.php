@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Logic;
 
 use Illuminate\Support\Facades\Config;
@@ -8,8 +17,7 @@ use Lightszentip\LaravelReleaseChangelogGenerator\Util\Constants;
 /** @psalm-api */
 class Version
 {
-
-    public const array REPLACE_VALUE = array('{major}', '{minor}', '{patch}', '{prerelease}', '{prereleasenumber}', '{buildmetadata}', '{date}', '{timestamp}');
+    public const array REPLACE_VALUE = ['{major}', '{minor}', '{patch}', '{prerelease}', '{prereleasenumber}', '{buildmetadata}', '{date}', '{timestamp}'];
 
     /**
      * Generates a formatted version string based on the specified format type.
@@ -21,6 +29,7 @@ class Version
      *
      * @param string $type The format type key used to lookup the version format template
      *                     from the 'releasechangelog.version_formats' configuration
+     *
      * @return string The formatted version string based on the specified type, or
      *                'not defined' if the format type doesn't exist in configuration
      */
@@ -29,20 +38,20 @@ class Version
         $existsFormats = Config::get('releasechangelog.version_formats');
         $result = 'not defined';
 
-        if (array_key_exists($type, $existsFormats)) {
+        if (\array_key_exists($type, $existsFormats)) {
             $version = app(Constants::APP_VERSION_HANDLING)->getContent();
-            if ($version['prereleasenumber'] === 0) {
-                //REPLACE the prerelease part from the version string
+            if (0 === $version['prereleasenumber']) {
+                // REPLACE the prerelease part from the version string
                 $existsFormats[$type] = str_replace('[{prerelease}{prereleasenumber}]', '', $existsFormats[$type]);
                 $existsFormats[$type] = str_replace('.{prerelease}{prereleasenumber}', '', $existsFormats[$type]);
                 $existsFormats[$type] = str_replace('-{prerelease}{prereleasenumber}', '', $existsFormats[$type]);
             }
-            $result = str_replace(Version::REPLACE_VALUE, [$version['major'], $version['minor'], $version['patch'], $version['prerelease'], $version['prereleasenumber'], $version['buildmetadata'], $version['timestamp']['date'], $version['timestamp']['timestamp']], $existsFormats[$type]);
-
+            $result = str_replace(self::REPLACE_VALUE, [$version['major'], $version['minor'], $version['patch'], $version['prerelease'], $version['prereleasenumber'], $version['buildmetadata'], $version['timestamp']['date'], $version['timestamp']['timestamp']], $existsFormats[$type]);
         }
         if (Config::get('releasechangelog.prerelease', false)) {
             $result = str_replace('.{prerelease}{prereleasenumber}', '', $result);
         }
+
         return $result;
     }
 }

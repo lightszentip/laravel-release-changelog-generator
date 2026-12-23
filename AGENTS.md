@@ -8,7 +8,7 @@ This file provides guidance to AI coding agents when working with code in this r
 composer test              # Run Pest tests
 composer test-coverage     # Run tests with coverage report
 composer analyse           # PHPStan analysis (Level 4)
-composer format            # Fix code style with Pint
+composer format            # Fix code style with PHP-CS-Fixer
 ```
 
 Run a single test:

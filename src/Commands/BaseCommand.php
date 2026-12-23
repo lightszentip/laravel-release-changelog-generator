@@ -1,8 +1,18 @@
 <?php
 
+/*
+ * This file is part of Laravel Release Changelog Generator
+ *
+ * (c) lightszentip <lightszentip@gmail.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Commands;
 
 use Illuminate\Console\Command;
+use Symfony\Component\Console\Input\InputOption;
 
 abstract class BaseCommand extends Command
 {
@@ -11,11 +21,12 @@ abstract class BaseCommand extends Command
         parent::__construct();
     }
 
+    /** @psalm-suppress CliOnlyCall Symfony's Command::configure() is not marked CLI-only, Artisan commands are */
     #[\Override]
     protected function configure(): void
     {
         parent::configure();
-        $this->addOption('json', null, null, 'Output as JSON');
+        $this->addOption('json', null, InputOption::VALUE_NONE, 'Output as JSON');
     }
 
     protected function getArgument(string $key, bool $optional = false): string
@@ -32,6 +43,7 @@ abstract class BaseCommand extends Command
 
         if (null === $result) {
             $this->error("No input for key: {$key}");
+
             throw new \InvalidArgumentException($key);
         }
 
