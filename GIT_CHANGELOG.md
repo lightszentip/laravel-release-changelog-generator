@@ -11,6 +11,7 @@
 
 - Propose one file per unreleased entry; track composer.lock (#286)
 - Restructure README, add Dockerfile and fix MCP responses (#290)
+- Explain single and files mode for changelog:add (#291)
 
 ### Features
 
