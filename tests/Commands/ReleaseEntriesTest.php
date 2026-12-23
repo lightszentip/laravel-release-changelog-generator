@@ -59,12 +59,12 @@ class ReleaseEntriesTest extends TestCase
         self::putEntryFile('1.json', ['type' => 'fix', 'message' => 'file']);
         $before = file_get_contents(FileHandler::pathVersion());
 
-        chmod(\dirname(FileHandler::pathChangelog()), 0o555);
+        chmod(FileHandler::pathChangelog(), 0o444);
 
         try {
             self::assertSame(1, $this->runCommand($command, $arguments)[0]);
         } finally {
-            chmod(\dirname(FileHandler::pathChangelog()), 0o755);
+            chmod(FileHandler::pathChangelog(), 0o644);
         }
 
         try {

@@ -80,7 +80,7 @@ If `changelog.json` is missing, `changelog:release` and `changelog:set-release` 
 - **THEN** the entry file is created and `changelog.json` still does not exist
 
 ### Requirement: changelog.json is replaced atomically
-Commands SHALL write `changelog.json` completely to a temporary file in the same directory and then rename it. If encoding or writing fails, the previous file MUST remain intact and the command SHALL exit with a non-zero exit code. The owner, group and permissions of the file MUST be kept. If they cannot be kept for a new file, the command SHALL write directly to the existing file instead.
+Commands SHALL write `changelog.json` completely to a temporary file in the same directory and then rename it. If encoding or writing fails, the previous file MUST remain intact and the command SHALL exit with a non-zero exit code. The owner, group and permissions of the file MUST be kept.
 
 #### Scenario: Command executed by root
 - **WHEN** `changelog.json` belongs to another user and root executes `changelog:add` in `single` mode
@@ -89,6 +89,13 @@ Commands SHALL write `changelog.json` completely to a temporary file in the same
 #### Scenario: Encoding error
 - **WHEN** the changelog cannot be encoded as JSON
 - **THEN** `changelog.json` is unchanged and the command exits with a non-zero exit code
+
+### Requirement: changelog.json is written directly if it cannot be replaced
+Commands SHALL write directly to the existing `changelog.json` if its directory is not writable, the file cannot be replaced, or owner and group cannot be kept. It MUST NOT do so if writing the temporary file fails, for example because the disk is full.
+
+#### Scenario: File mounted into a container
+- **WHEN** only `changelog.json` itself is mounted into a container and `changelog:add` is executed in `single` mode
+- **THEN** the entry is written to the mounted file
 
 ### Requirement: No empty type keys for module entries
 When an entry with a module is added, the commands SHALL NOT create an empty type key next to `modules`. Existing empty keys may remain.
