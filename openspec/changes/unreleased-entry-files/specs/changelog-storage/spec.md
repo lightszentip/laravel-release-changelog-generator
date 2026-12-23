@@ -52,12 +52,16 @@ If `changelog.json` is missing or empty and no entry files exist, reading comman
 - **THEN** the command reports that the version does not exist and exits with a non-zero exit code
 
 ### Requirement: Writing commands create a missing changelog
-If `changelog.json` is missing, `changelog:release` and `changelog:set-release` SHALL create it with an empty `unreleased` section once all entry files are valid, even if the release is then rejected because there are no entries. `changelog:add` SHALL create it in `single` mode only.
+If `changelog.json` is missing, `changelog:release` and `changelog:set-release` SHALL create it with an empty `unreleased` section once all entry files are valid, even if the release is then rejected because there are no entries. `changelog:add` SHALL create it in `single` mode only. An existing file, even an empty one, MUST NOT be created again or replaced by an empty changelog.
 
 #### Scenario: Release without a changelog file and without entries
 - **WHEN** `changelog.json` is missing, no entry files exist and `changelog:release` is executed
 - **THEN** `changelog.json` exists with an empty `unreleased` section
 - **AND** the command exits with a non-zero exit code and `version.yml` is unchanged
+
+#### Scenario: Rejected release with an existing file
+- **WHEN** `changelog.json` exists, with or without content, no unreleased entries exist and `changelog:release` is executed
+- **THEN** the command exits with a non-zero exit code and `changelog.json` is byte-identical to before
 
 #### Scenario: Add in files mode
 - **WHEN** `changelog.json` is missing and `changelog:add` is executed in `files` mode
