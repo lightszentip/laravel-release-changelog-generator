@@ -2,6 +2,64 @@
 
 All notable changes to `laravel-release-changelog-generator` will be documented in this file
 
+## 🏔️ 1.2.0 Folgefonna - 2026-12-23
+
+**A deterministic changelog for Laravel, ready for AI agents.** This release avoids merge conflicts in your changelog, makes releases safer and lets every MCP client connect.
+
+### ✨ What's New
+
+#### 📄 One file per entry
+
+If several branches add entries to `changelog.json`, Git often reports conflicts. Set `unreleased_mode` in `config/releasechangelog.php` to store each entry in its own file:
+
+```php
+'unreleased_mode' => 'files', // default: 'single'
+```
+`changelog:add` then writes to `resources/.changes/unreleased/`. The next release collects all files into `changelog.json` and deletes them. The default stays as before.
+
+#### 🏷️ Allowed types
+
+List the types you use in `allowed_types`, and typing errors such as `faet` are rejected.
+
+#### ⚡ MCP server
+
+- Supports entry files and allowed types with `CHANGELOG_UNRELEASED_MODE` and `CHANGELOG_ALLOWED_TYPES`
+- Strict clients such as the MCP Inspector can now connect
+- New `Dockerfile` to run the server without a local PHP installation
+
+#### 📖 New README
+
+Starts with the purpose, the features and an overview of all commands.
+
+### 🐛 Fixes
+
+- An existing version or a `changelog.json` with invalid JSON is never overwritten
+- `version.yml` is restored if a release cannot write `changelog.json`
+- `changelog:generate-md` keeps an existing `CHANGELOG.md` if it finds no changelog data
+- `changelog:show`, `changelog:list` and `changelog:suggest-release` include entries inside modules
+- `modules` can also be an object with the module name as the key
+- The config key `prerelease` now works
+
+### ⚠️ Upgrade Notes
+
+- **One-time reformatting:** The first write access changes the format of the whole `changelog.json`. Merge open branches with changelog entries first.
+- **Rejected releases:** `changelog:release` and `changelog:set-release` now fail if there are no unreleased entries or if the version already exists. Check this if a pipeline creates releases.
+- **`changelog:suggest-release`:** Entries inside modules now count, so the result can be `minor` or `major` where it was `patch` before.
+- **`prerelease: false`:** Displayed versions no longer contain the "rc" part. Versions in `changelog.json` still do.
+- **First release candidate:** The number starts at 1 instead of 0 if `prereleasenumber` is `null`.
+- **Reserved types:** `name`, `date`, `release` and `modules` are rejected as a type.
+- **Published Blade view:** Update it with `php artisan vendor:publish --tag=releasechangelog-views --force`. This replaces your own changes to the view. Do not use `--force` with the tag `resources`, because it also replaces `changelog.json` and `version.yml` with empty templates.
+
+Requires PHP 8.4 or higher and Laravel 12 or 13, as before.
+
+### 📦 Pull Requests
+
+- Store unreleased entries in separate files (#286, #289)
+- Restructure README, add Dockerfile and fix MCP responses (#290, #291)
+- Maintenance and CI (#278, #284, #285, #287, #288)
+
+**Full Changelog**: https://github.com/lightszentip/laravel-release-changelog-generator/compare/1.1.0...1.2.0
+
 ## 1.1.0 Svartisen - 2026-04-24
 
 🏔️  1.1.0 Svartisen
@@ -29,7 +87,7 @@ php artisan changelog:show-version --json
 Lists all published versions with name, date, and entry count. Newest first.
 php artisan changelog:list --json
 
-### [{"version":"1.1.0","name":"Svartisen","date":"...","count":6}]
+### \[{"version":"1.1.0","name":"Svartisen","date":"...","count":6}\]
 
 🔍 changelog:show — Show release entries
 Show unreleased items or a specific version.
@@ -61,8 +119,8 @@ Feature Modules support in json by @lightszentip in https://github.com/lightszen
 
 #### Other Changes
 
-* chore(deps): update devdependencies (major) (major) by @renovate[bot] in https://github.com/lightszentip/laravel-release-changelog-generator/pull/256
-* chore(deps): update actions/checkout action to v5 by @renovate[bot] in https://github.com/lightszentip/laravel-release-changelog-generator/pull/259
+* chore(deps): update devdependencies (major) (major) by @renovate\[bot\] in https://github.com/lightszentip/laravel-release-changelog-generator/pull/256
+* chore(deps): update actions/checkout action to v5 by @renovate\[bot\] in https://github.com/lightszentip/laravel-release-changelog-generator/pull/259
 
 **Full Changelog**: https://github.com/lightszentip/laravel-release-changelog-generator/compare/0.4.1...1.0.0
 
@@ -75,11 +133,11 @@ Feature Modules support in json by @lightszentip in https://github.com/lightszen
 
 ### 📦 Dependencies
 
-- chore(config): migrate renovate config @[renovate[bot]](https://github.com/apps/renovate) (#257)
-- chore(deps): update stefanzweifel/git-auto-commit-action action to v6 @[renovate[bot]](https://github.com/apps/renovate) (#255)
-- chore(deps): update dependabot/fetch-metadata action to v2.4.0 @[renovate[bot]](https://github.com/apps/renovate) (#254)
-- chore(deps): update orhun/git-cliff-action action to v4 @[renovate[bot]](https://github.com/apps/renovate) (#251)
-- chore(deps): update dependabot/fetch-metadata action to v2.2.0 @[renovate[bot]](https://github.com/apps/renovate) (#250)
+- chore(config): migrate renovate config @[renovate\[bot\]](https://github.com/apps/renovate) (#257)
+- chore(deps): update stefanzweifel/git-auto-commit-action action to v6 @[renovate\[bot\]](https://github.com/apps/renovate) (#255)
+- chore(deps): update dependabot/fetch-metadata action to v2.4.0 @[renovate\[bot\]](https://github.com/apps/renovate) (#254)
+- chore(deps): update orhun/git-cliff-action action to v4 @[renovate\[bot\]](https://github.com/apps/renovate) (#251)
+- chore(deps): update dependabot/fetch-metadata action to v2.2.0 @[renovate\[bot\]](https://github.com/apps/renovate) (#250)
 
 ## 0.4.0 🌈  Gran Paradiso - 2024-06-01
 
