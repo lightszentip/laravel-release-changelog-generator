@@ -29,7 +29,7 @@ php artisan changelog:generate-md
 - **Version management**: semantic versioning with major, minor, patch and release candidates in `version.yml`.
 - **Ready for AI agents**: an [MCP server](#mcp-server) for Claude Code, Cursor and other tools.
 - **Ready for pipelines**: every command supports [`--json`](#json-output), and `changelog:suggest-release` suggests the next version type.
-- **Fewer merge conflicts**: optionally [one file per entry](#one-file-per-entry) instead of one shared file.
+- **Single file or one file per entry**: keep all entries in one `changelog.json`, or store [each entry in its own file](#one-file-per-entry) to avoid merge conflicts.
 - **Modules**: group entries by the modules of your application.
 - **Use it anywhere**: JSON for your application, `CHANGELOG.md` for your repository and a [Blade directive](#version-in-your-application) for the current version.
 
@@ -89,7 +89,14 @@ php artisan changelog:add --type="feat" --message="Module feature" --module="cor
 
 Options: `--type`, `--message`, `--issue` (optional issue reference), `--module` (optional module name).
 
-You can find the result in resources/.changes/changelog.json
+Where the entry is stored depends on `unreleased_mode` in `config/releasechangelog.php`:
+
+| Mode | Result |
+|------|--------|
+| `single` (default) | All entries in `resources/.changes/changelog.json` |
+| `files` | One file per entry in `resources/.changes/unreleased/`, which avoids merge conflicts between branches |
+
+See [One File per Entry](#one-file-per-entry) for details.
 
 ### `changelog:show`
 
