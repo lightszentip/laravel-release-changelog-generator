@@ -31,6 +31,7 @@ class UpdateVersionTest extends TestCase
     public function test_handle_command_wihtou_args()
     {
         $this->artisan('changelog:update-version')
+            ->expectsQuestion('What is type ?', null)
             ->assertFailed();
     }
 
