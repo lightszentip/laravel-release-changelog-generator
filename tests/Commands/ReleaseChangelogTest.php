@@ -91,6 +91,7 @@ class ReleaseChangelogTest extends TestCase
     public function test_handle_command_wihtou_args()
     {
         $this->artisan('changelog:release')
+            ->expectsQuestion('What is releasename ?', null)
             ->assertFailed();
 
         $this->assertEquals(
