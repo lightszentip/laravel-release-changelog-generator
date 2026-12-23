@@ -1,30 +1,51 @@
-# Package to create releases and changelogs in Laravel
+# Laravel Release Changelog Generator
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/lightszentip/laravel-release-changelog-generator.svg?style=flat-square)](https://packagist.org/packages/lightszentip/laravel-release-changelog-generator)
 [![Total Downloads](https://img.shields.io/packagist/dt/lightszentip/laravel-release-changelog-generator.svg?style=flat-square)](https://packagist.org/packages/lightszentip/laravel-release-changelog-generator)
 [![PHP-CS-Fixer](https://github.com/lightszentip/laravel-release-changelog-generator/actions/workflows/quality-check.yml/badge.svg?branch=main)](https://github.com/lightszentip/laravel-release-changelog-generator/actions/workflows/quality-check.yml)
 [![Update Changelog GIT](https://github.com/lightszentip/laravel-release-changelog-generator/actions/workflows/update-changelog-main.yml/badge.svg)](https://github.com/lightszentip/laravel-release-changelog-generator/actions/workflows/update-changelog-main.yml)
 
-This package adds changelog management over the command line and version release management. You can add new changelog items, and if you release, the changelog is updated with the new version and the version file. Thus, it is easy to manage a customer changelog.
+**A deterministic changelog for Laravel, ready for AI agents.**
 
-The changelog is a JSON file that can easily be integrated into a controller to present to the end customer.
+You and your AI agents add the entries. Plain PHP code turns them into versions, releases and a `CHANGELOG.md`. No LLM
+writes or changes your changelog during a release, and nothing is guessed from commit messages: the same entries always
+give the same result.
 
-See [ROADMAP](ROADMAP.md) for new functions.
+Use this package if you want to:
 
-*HINT*: Please run 'php artisan vendor:publish --tag=resources'
+- manage your changelog and your version number in one place, with Artisan commands
+- let AI agents add entries and create releases through fixed commands instead of editing files freely
+- show your customers a changelog in your application, from a simple JSON file
 
-## Version Compatibility
+```shell
+php artisan changelog:add --type=feat --message="Export invoices as PDF"
+php artisan changelog:release --releasename="Spring Release" --type=minor
+php artisan changelog:generate-md
+```
 
- Release Changelog Generator | PHP   | Laravel             | 
-:----------------------------|:------|:--------------------
- 0.1.x                       | >=8.0 | 9                   
- 0.2.0                       | >=8.0 | 9                   
- 0.2.1                       | >=8.0 | 9 / 10 (not tested) 
- 0.3.x                       | >=8.1 | 9 / 10              
- 0.4.x                       | >=8.2 | 11              
- 1.0.x                       | >=8.3 | 11, 12              
- 1.1.x                       | >=8.4 | 12, 13              
- 1.2.x                       | >=8.4 | 12, 13
+## Features
+
+- **Deterministic releases**: a release moves exactly the collected entries to a new version. Existing versions are never overwritten.
+- **Version management**: semantic versioning with major, minor, patch and release candidates in `version.yml`.
+- **Ready for AI agents**: an [MCP server](#mcp-server) for Claude Code, Cursor and other tools.
+- **Ready for pipelines**: every command supports [`--json`](#json-output), and `changelog:suggest-release` suggests the next version type.
+- **Fewer merge conflicts**: optionally [one file per entry](#one-file-per-entry) instead of one shared file.
+- **Modules**: group entries by the modules of your application.
+- **Use it anywhere**: JSON for your application, `CHANGELOG.md` for your repository and a [Blade directive](#version-in-your-application) for the current version.
+
+## Commands
+
+| Command | Description |
+|---------|-------------|
+| [`changelog:add`](#changelogadd) | Add an unreleased entry |
+| [`changelog:show`](#changelogshow) | Show the unreleased entries or a specific version |
+| [`changelog:list`](#changeloglist) | List all released versions |
+| [`changelog:suggest-release`](#changelogsuggest-release) | Suggest the next version type based on the unreleased entries |
+| [`changelog:release`](#changelogrelease) | Create a release and increase the version |
+| [`changelog:set-release`](#changelogset-release) | Create a release with a specific version |
+| [`changelog:generate-md`](#changeloggenerate-md) | Update `CHANGELOG.md` |
+| [`changelog:show-version`](#changelogshow-version) | Show the current version |
+| [`changelog:update-version`](#changelogupdate-version) | Change the version without a release |
 
 ## Installation
 
@@ -41,11 +62,24 @@ php artisan vendor:publish --provider="Lightszentip\LaravelReleaseChangelogGener
 php artisan vendor:publish --tag=resources
 ```
 
-## Usage
+## Version Compatibility
 
-If the command is used without arguments, the command line creates an ask for all necessary arguments.
+ Release Changelog Generator | PHP   | Laravel             | 
+:----------------------------|:------|:--------------------
+ 0.1.x                       | >=8.0 | 9                   
+ 0.2.0                       | >=8.0 | 9                   
+ 0.2.1                       | >=8.0 | 9 / 10 (not tested) 
+ 0.3.x                       | >=8.1 | 9 / 10              
+ 0.4.x                       | >=8.2 | 11              
+ 1.0.x                       | >=8.3 | 11, 12              
+ 1.1.x                       | >=8.4 | 12, 13              
+ 1.2.x                       | >=8.4 | 12, 13
 
-### Create a new changelog item:
+## Command Details
+
+If you leave out a required option, the command asks for it.
+
+### `changelog:add`
 
 ```shell
 php artisan changelog:add --type="feat" --message="Implement the whole function for magic"
@@ -57,67 +91,66 @@ Options: `--type`, `--message`, `--issue` (optional issue reference), `--module`
 
 You can find the result in resources/.changes/changelog.json
 
-### One file per entry (fewer merge conflicts)
+### `changelog:show`
 
-If several branches add entries to `changelog.json`, Git often reports merge conflicts. With the following setting in
-`config/releasechangelog.php`, `changelog:add` creates a separate file for each entry instead:
-
-```php
-'unreleased_mode' => 'files', // default: 'single'
+```shell
+# Show unreleased entries (default) or a specific version
+php artisan changelog:show
+php artisan changelog:show --ver=1.0.0
 ```
 
-The files are stored next to `changelog.json`, for example
-`resources/.changes/unreleased/20261223101500-core-feat-1a2b3c4d.json`. Commit them with your change. You can also create
-them by hand, any name with the extension `.json` works:
+### `changelog:list`
 
-```json
-{
-  "type": "feat",
-  "module": "core",
-  "message": "Module feature",
-  "issue": "42"
-}
+```shell
+php artisan changelog:list
 ```
 
-`type` and `message` are required, `module` and `issue` are optional. All values must be strings, and other keys are not
-allowed.
+Shows the version, name, date and number of entries of each release.
 
-- The setting only controls where `changelog:add` writes. `changelog:show`, `changelog:suggest-release`,
-  `changelog:generate-md` and the release commands always use the entries from both places.
-- A release moves all entries to the new version in `changelog.json` and deletes the entry files.
-- An invalid entry file stops the command with an error that names the file. Nothing is changed in this case.
-- If your application reads `changelog.json` directly, it does not see entry files before the release.
+### `changelog:suggest-release`
 
-### Restrict the types
-
-By default, every type is allowed. To detect typing errors, list the allowed types:
-
-```php
-'allowed_types' => ['breaking', 'feat', 'fix', 'docs'],
+```shell
+php artisan changelog:suggest-release
 ```
 
-This applies to `changelog:add` and to entry files, but not to entries that are already in `changelog.json`. The names
-`name`, `date`, `release` and `modules` are reserved and can never be used as a type.
+A `breaking` entry suggests `major`, a `feat` or `feature` entry suggests `minor`, and everything else suggests `patch`. The same
+entries always give the same suggestion. Entries inside modules count as well.
 
-### Release the changelog
+### `changelog:release`
 
 ```shell
 php artisan changelog:release --releasename="My First Release" --type=patch
 ```
 
-This updates the version.yml to the next patch version and add in the changelog.json a new release with all current
-changelog items.
+This increases the version in `version.yml` and moves all unreleased entries to a new release in `changelog.json`.
+
+Types: `patch` (default), `minor`, `major`, `rc`, `timestamp` (keeps the version number)
 
 A release is rejected without changes to the version if there are no unreleased entries or if the version already exists in
 the changelog. This also applies to `changelog:set-release`.
 
-### Set a specific release version:
+### `changelog:set-release`
 
 ```shell
 php artisan changelog:set-release --releasename="My Release" --versionnumber="2.1.0"
 ```
 
-### Update the version without creating a release:
+### `changelog:generate-md`
+
+This updates the `CHANGELOG.md` file in the root of your project.
+
+```shell
+php artisan changelog:generate-md
+```
+
+### `changelog:show-version`
+
+```shell
+php artisan changelog:show-version
+php artisan changelog:show-version --format=full
+```
+
+### `changelog:update-version`
 
 ```shell
 php artisan changelog:update-version --type=patch
@@ -125,110 +158,11 @@ php artisan changelog:update-version --type=patch
 
 Types: `patch`, `minor`, `major`, `rc`, `timestamp`
 
-### Show the current version:
+## AI Agents and Pipelines
 
-```shell
-php artisan changelog:show-version
-php artisan changelog:show-version --format=full
-```
+### JSON Output
 
-### Update CHANGELOG.md file:
-
-This will update the CHANGELOG.md file in the root with your changes.
-
-```shell
-php artisan changelog:generate-md
-```
-
-### Get the version in the application
-
-#### Blade
-
-```php
-@releasechangelog
-```
-
-To get a special format for the version, you find in the 'releasechangelog.php' in the config dir the item '
-version_formats'. You can add new formats and/or change the existing ones. To use it:
-
-```php
-@releasechangelog('full')
-```
-
-#### Code
-
-```php
-app('releasechangelog.version')->showVersion($format)
-```
-
-### Config
-
-Set `prerelease` to `false` to remove the "rc" part from displayed versions: the Blade directive, `showVersion()` and
-`changelog:show-version`. The version in `changelog.json` always contains it, otherwise a release candidate and the final
-version would have the same key.
-
-See above for `unreleased_mode` and `allowed_types`.
-
-To use another pre-release name as 'rc', change it on version.yml direct.
-
-### Example Result
-
-#### version.yml
-
-```
-label: v
-major: 1
-minor: 0
-patch: 1
-prerelease: rc
-prereleasenumber: 0
-buildmetadata: null
-timestamp:
-    date: null
-    timestamp: null
-```
-
-#### changelog.json
-
-```json
-{
-  "unreleased": {
-    "name": "tbd",
-    "date": "",
-    "release": false
-  },
-  "1.0.1": {
-    "name": "My First Release",
-    "date": "2022-12-22 23:56:34",
-    "release": true,
-    "feat": [
-      {
-        "message": "My first feature"
-      },
-      {
-        "message": "Implement the whole function for magic"
-      }
-    ],
-    "modules": [
-      {
-        "name": "core",
-        "fix": [
-          {
-            "message": "Fix the magic",
-            "issue": "42"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-## AI & Pipeline Integration
-
-### JSON Output Flag
-
-Every Artisan command supports `--json` for machine-readable output:
+Every command supports `--json` for machine-readable output:
 
 ```shell
 php artisan changelog:show-version --json
@@ -236,25 +170,16 @@ php artisan changelog:show-version --json
 
 php artisan changelog:suggest-release --json
 # {"type":"minor","reason":"Feature type 'feat' found in unreleased entries"}
+```
 
+This creates a release with the suggested type, for example in a pipeline:
+
+```shell
 TYPE=$(php artisan changelog:suggest-release --json | jq -r '.type')
 php artisan changelog:release --releasename="My Release" --type="$TYPE"
 ```
 
-### Read Commands
-
-```shell
-# List all released versions
-php artisan changelog:list
-php artisan changelog:list --json
-
-# Show unreleased entries (default) or a specific version
-php artisan changelog:show
-php artisan changelog:show --unreleased --json
-php artisan changelog:show --ver=1.0.0 --json
-```
-
-### MCP Server (Claude Code / AI Tools)
+### MCP Server
 
 The package ships a standalone MCP server that AI tools (Claude, Cursor, etc.) can use to read and write the changelog without a full Laravel bootstrap.
 
@@ -302,6 +227,161 @@ If you changed the format `changelogversion`, create releases with `php artisan 
 | `get_version` | Return the current version (optional `format` parameter) |
 | `list_releases` | List all released versions |
 | `create_release` | Bump version and create a new release from all unreleased entries (`name`, `type`: patch/minor/major/rc) |
+
+#### Docker
+
+The MCP server also runs in a container, for example if PHP is not installed on your computer. Build the image in a clone
+of this repository:
+
+```shell
+docker build -t changelog-mcp .
+```
+
+Mount your Laravel project to `/project` in `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "changelog": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "--network", "none", "-v", "/path/to/your/project:/project", "changelog-mcp"]
+    }
+  }
+}
+```
+
+The container uses the user ID 1000. If your user has another ID, add `"--user", "<uid>:<gid>"` before the image name. To set
+a variable from the table above, add for example `"-e", "CHANGELOG_UNRELEASED_MODE=files"`.
+
+## Configuration
+
+The options are in `config/releasechangelog.php`.
+
+### One File per Entry
+
+If several branches add entries to `changelog.json`, Git often reports merge conflicts. With the following setting in
+`config/releasechangelog.php`, `changelog:add` creates a separate file for each entry instead:
+
+```php
+'unreleased_mode' => 'files', // default: 'single'
+```
+
+The files are stored next to `changelog.json`, for example
+`resources/.changes/unreleased/20261223101500-core-feat-1a2b3c4d.json`. Commit them with your change. You can also create
+them by hand, any name with the extension `.json` works:
+
+```json
+{
+  "type": "feat",
+  "module": "core",
+  "message": "Module feature",
+  "issue": "42"
+}
+```
+
+`type` and `message` are required, `module` and `issue` are optional. All values must be strings, and other keys are not
+allowed.
+
+- The setting only controls where `changelog:add` writes. `changelog:show`, `changelog:suggest-release`,
+  `changelog:generate-md` and the release commands always use the entries from both places.
+- A release moves all entries to the new version in `changelog.json` and deletes the entry files.
+- An invalid entry file stops the command with an error that names the file. Nothing is changed in this case.
+- If your application reads `changelog.json` directly, it does not see entry files before the release.
+
+### Restrict the Types
+
+By default, every type is allowed. To detect typing errors, list the allowed types:
+
+```php
+'allowed_types' => ['breaking', 'feat', 'fix', 'docs'],
+```
+
+This applies to `changelog:add` and to entry files, but not to entries that are already in `changelog.json`. The names
+`name`, `date`, `release` and `modules` are reserved and can never be used as a type.
+
+### Prerelease
+
+Set `prerelease` to `false` to remove the "rc" part from displayed versions: the Blade directive, `showVersion()` and
+`changelog:show-version`. The version in `changelog.json` always contains it, otherwise a release candidate and the final
+version would have the same key.
+
+To use another pre-release name as 'rc', change it on version.yml direct.
+
+## Version in Your Application
+
+### Blade
+
+```php
+@releasechangelog
+```
+
+To get a special format for the version, you find in the 'releasechangelog.php' in the config dir the item '
+version_formats'. You can add new formats and/or change the existing ones. To use it:
+
+```php
+@releasechangelog('full')
+```
+
+### Code
+
+```php
+app('releasechangelog.version')->showVersion($format)
+```
+
+## Example Files
+
+### version.yml
+
+```
+label: v
+major: 1
+minor: 0
+patch: 1
+prerelease: rc
+prereleasenumber: 0
+buildmetadata: null
+timestamp:
+    date: null
+    timestamp: null
+```
+
+### changelog.json
+
+```json
+{
+  "unreleased": {
+    "name": "tbd",
+    "date": "",
+    "release": false
+  },
+  "1.0.1": {
+    "name": "My First Release",
+    "date": "2022-12-22 23:56:34",
+    "release": true,
+    "feat": [
+      {
+        "message": "My first feature"
+      },
+      {
+        "message": "Implement the whole function for magic"
+      }
+    ],
+    "modules": [
+      {
+        "name": "core",
+        "fix": [
+          {
+            "message": "Fix the magic",
+            "issue": "42"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+See [ROADMAP](ROADMAP.md) for planned functions.
 
 ## Testing
 

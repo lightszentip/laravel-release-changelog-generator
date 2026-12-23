@@ -50,7 +50,7 @@ function toolDefinitions(): array
         [
             'name'        => 'get_unreleased',
             'description' => 'Return all unreleased entries from changelog.json and the entry files',
-            'inputSchema' => ['type' => 'object', 'properties' => []],
+            'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
         ],
         [
             'name'        => 'get_version',
@@ -69,7 +69,7 @@ function toolDefinitions(): array
         [
             'name'        => 'list_releases',
             'description' => 'List all released versions from changelog.json, sorted descending',
-            'inputSchema' => ['type' => 'object', 'properties' => []],
+            'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
         ],
         [
             'name'        => 'create_release',
@@ -216,9 +216,12 @@ function handleRequest(array $request, ChangelogStorage $storage, string $versio
             case 'initialize':
                 return mcpResponse($id, [
                     'protocolVersion' => MCP_PROTOCOL_VERSION,
-                    'capabilities'    => ['tools' => []],
+                    'capabilities'    => ['tools' => new stdClass()],
                     'serverInfo'      => ['name' => 'changelog-mcp', 'version' => '1.0.0'],
                 ]);
+
+            case 'ping':
+                return mcpResponse($id, new stdClass());
 
             case 'tools/list':
                 return mcpResponse($id, ['tools' => toolDefinitions()]);

@@ -14,6 +14,7 @@ namespace Lightszentip\LaravelReleaseChangelogGenerator\Tests;
 use Illuminate\Filesystem\Filesystem;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Process\Process;
 
 class McpServerTest extends TestCase
 {
@@ -34,6 +35,24 @@ class McpServerTest extends TestCase
     {
         (new Filesystem())->deleteDirectory($this->directory);
         parent::tearDown();
+    }
+
+    public function testProtocolUsesObjectsForEmptyValues(): void
+    {
+        $requests = '';
+        foreach (['initialize', 'tools/list', 'ping'] as $id => $method) {
+            $requests .= json_encode(['jsonrpc' => '2.0', 'id' => $id, 'method' => $method])."\n";
+        }
+        $process = new Process([PHP_BINARY, \dirname(__DIR__).'/bin/changelog-mcp'], $this->directory, null, $requests);
+        $process->mustRun();
+        [$initialize, $tools, $ping] = array_map(static fn (string $line) => json_decode($line)->result ?? null, explode("\n", trim($process->getOutput())));
+
+        self::assertSame('{}', json_encode($initialize->capabilities->tools));
+        self::assertCount(5, $tools->tools);
+        foreach ($tools->tools as $tool) {
+            self::assertIsObject($tool->inputSchema->properties, $tool->name);
+        }
+        self::assertSame('{}', json_encode($ping));
     }
 
     public function testAddEntryInFilesMode(): void

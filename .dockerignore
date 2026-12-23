@@ -1,0 +1,8 @@
+# Only these files are needed in the image
+*
+!composer.json
+!composer.lock
+!bin
+!src
+!resources/.changes
+!resources/.version

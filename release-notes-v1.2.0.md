@@ -12,6 +12,8 @@
 - fix: Include entries inside modules in `changelog:show`, `changelog:list` and `changelog:suggest-release`
 - fix: Support `modules` as an object with the module name as the key
 - fix: Make the config key `prerelease` work
+- fix: Return valid MCP responses, so that strict clients such as the MCP Inspector can connect, and answer `ping`
+- feat: Add a `Dockerfile` for the MCP server
 
 ## Upgrade Notes
 

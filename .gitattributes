@@ -20,3 +20,5 @@
 /phpstan-baseline.neon  export-ignore
 /.php-cs-fixer.dist.php  export-ignore
 /.php-cs-fixer.cache  export-ignore
+/Dockerfile  export-ignore
+/.dockerignore  export-ignore

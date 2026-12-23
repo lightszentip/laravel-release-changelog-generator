@@ -1,10 +1,17 @@
 {
     "name": "lightszentip/laravel-release-changelog-generator",
-    "description": "Package to create releases and changelogs in laravel",
+    "description": "Manage the changelog, version and releases of a Laravel project with Artisan commands and an MCP server for AI agents",
     "keywords": [
-        "lightszentip",
         "laravel",
-        "laravel-release-changelog-generator"
+        "changelog",
+        "release-notes",
+        "release-management",
+        "versioning",
+        "semver",
+        "artisan",
+        "mcp",
+        "mcp-server",
+        "ai"
     ],
     "homepage": "https://github.com/lightszentip/laravel-release-changelog-generator",
     "license": "MIT",
