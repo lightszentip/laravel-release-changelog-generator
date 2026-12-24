@@ -52,9 +52,9 @@ class ReleaseEntriesTest extends TestCase
         self::skipAsRoot();
         $directory = sys_get_temp_dir().'/changelog-version-'.bin2hex(random_bytes(4));
         mkdir($directory.'/.version', 0o777, true);
-        rename(FileHandler::pathVersion(), $directory.'/.version/version.yml');
+        rename(FileHandler::pathVersion(), $directory.'/.version/version.json');
         Config::set('releasechangelog.version_path', $directory);
-        self::assertSame($directory.'/.version/version.yml', FileHandler::pathVersion());
+        self::assertSame($directory.'/.version/version.json', FileHandler::pathVersion());
         self::putChangelog(self::CHANGELOG);
         self::putEntryFile('1.json', ['type' => 'fix', 'message' => 'file']);
         $before = file_get_contents(FileHandler::pathVersion());
@@ -167,7 +167,7 @@ class ReleaseEntriesTest extends TestCase
     public function testVersionKeyContainsTheNewTimestamp(): void
     {
         Config::set('releasechangelog.version_formats.changelogversion', '{major}.{minor}.{patch}-{timestamp}');
-        file_put_contents(FileHandler::pathVersion(), "major: 1\nminor: 0\npatch: 0\nprerelease: rc\nprereleasenumber: 0\ntimestamp:\n    date: '2023-11-14 22:13'\n    timestamp: 1700000000\n");
+        file_put_contents(FileHandler::pathVersion(), '{"major":1,"minor":0,"patch":0,"prerelease":"rc","prereleasenumber":0,"timestamp":{"date":"2023-11-14 22:13","timestamp":1700000000}}');
         self::putChangelog('{"unreleased":{"fix":[{"message":"x"}]},"1.0.0-1700000000":{"name":"Old","date":"","release":true}}');
 
         [$exitCode, $output] = $this->runCommand('changelog:release', ['--releasename' => 'x', '--type' => 'timestamp']);

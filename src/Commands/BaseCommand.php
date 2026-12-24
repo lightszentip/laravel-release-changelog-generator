@@ -17,7 +17,9 @@ use Lightszentip\LaravelReleaseChangelogGenerator\Logic\VersionHandling;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\ChangelogStorage;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\Constants;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
+use Lightszentip\LaravelReleaseChangelogGenerator\Util\VersionStorage;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
 
 abstract class BaseCommand extends Command
 {
@@ -71,10 +73,11 @@ abstract class BaseCommand extends Command
     }
 
     /**
-     * @param array<string, mixed> $versionContent new content of version.yml
+     * @param array<string, mixed> $versionContent new content of the version file
      */
     protected function createRelease(string $name, array $versionContent): int
     {
+        $this->reportOutdatedVersionFile();
         $versionHandling = app(Constants::APP_VERSION_HANDLING);
         $version = app(Constants::APP_VERSION);
         // The version key can contain the timestamp, so it must be set before the key is calculated
@@ -92,6 +95,25 @@ abstract class BaseCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Writes a notice to stderr if the project still contains version.yml. Without a separate
+     * error output, e.g. with Artisan::call(), nothing is written, because stdout can be JSON.
+     */
+    protected function reportOutdatedVersionFile(): void
+    {
+        $output = $this->output->getOutput();
+        $yaml = FileHandler::versionDirectory().\DIRECTORY_SEPARATOR.VersionStorage::YAML_FILE;
+        if (!$output instanceof ConsoleOutputInterface || !file_exists($yaml)) {
+            return;
+        }
+
+        $output->getErrorOutput()->writeln(
+            VersionStorage::isYaml(FileHandler::pathVersion())
+                ? "Deprecated: {$yaml} will not be supported in version 2.0, run \"php artisan changelog:convert-version\""
+                : "Warning: {$yaml} is ignored, because version.json exists. Delete the file"
+        );
     }
 
     /** @param array<string, mixed> $data */

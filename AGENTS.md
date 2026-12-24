@@ -24,13 +24,13 @@ This is a **Laravel Package** (not an application) — tested via Orchestra Test
 ### Core Workflow
 
 1. `changelog:add` → writes to `resources/.changes/changelog.json` (unreleased section), or to a new file in `resources/.changes/unreleased/` if `unreleased_mode` is `files`
-2. `changelog:release` → increments version in `resources/.version/version.yml`, moves unreleased (section and entry files) → versioned entry in changelog.json, deletes the entry files
+2. `changelog:release` → increments version in `resources/.version/version.json`, moves unreleased (section and entry files) → versioned entry in changelog.json, deletes the entry files
 3. `changelog:generate-md` → renders `CHANGELOG.md` via Blade template
 
 ### Key Components
 
 **`src/Logic/`** — Core logic:
-- `VersionHandling` — reads/writes `version.yml`, increments versions; registered as singleton
+- `VersionHandling` — holds the current version and increments it, uses `VersionStorage`; registered as singleton
 - `VersionCalculator` — static methods for semver calculations (major/minor/patch/prerelease)
 - `Version` — formats version strings using configurable templates; registered as singleton under `releasechangelog.version`
 
@@ -39,7 +39,9 @@ This is a **Laravel Package** (not an application) — tested via Orchestra Test
 **`src/Util/`**:
 - `ChangelogStorage` — the only class that reads and writes `changelog.json` and entry files, also runs the release
 - `ChangelogEntries` — adds, counts and evaluates entries including modules
-- Both are also used by `bin/changelog-mcp` without a Laravel bootstrap, so they must not use Laravel classes or helpers
+- `VersionStorage` — the only class that reads and writes the version file (`version.json`, deprecated: `version.yml`) and converts it
+- `DataFile` — JSON format and atomic writing for both storage classes
+- These classes are also used by `bin/changelog-mcp` without a Laravel bootstrap, so they must not use Laravel classes or helpers
 - `FileHandler` — central path management for all file operations
 - `VersionUtil` — version update logic by type (patch/minor/major/rc/timestamp)
 - `Constants` — app-wide constants
@@ -50,10 +52,14 @@ This is a **Laravel Package** (not an application) — tested via Orchestra Test
 
 ### Data Files
 
-`resources/.version/version.yml` — version state:
-```yaml
-major: 1 / minor: 0 / patch: 1 / prerelease: rc / prereleasenumber: 0 / buildmetadata: null
+`resources/.version/version.json` — version state:
+```json
+{ "major": 1, "minor": 0, "patch": 1, "prerelease": "rc", "prereleasenumber": 0, "buildmetadata": null, "timestamp": {...} }
 ```
+
+`version.yml` is used if `version.json` does not exist. It is deprecated and will be removed in 2.0 together with `symfony/yaml`.
+
+Applications read both files without the package (see README), so their structure must stay compatible. The examples in the README are tested in `tests/WithoutPackageTest.php`.
 
 `resources/.changes/changelog.json` — changelog data:
 ```json
@@ -85,4 +91,4 @@ Changelog entries can be assigned to modules (`--module=core`). In `changelog.js
 
 ### Testing
 
-Tests run with Pest v4 + Orchestra Testbench. `tests/TestCase.php` copies `version.yml`, `changelog.json` and views into a temporary directory before each test and cleans up afterwards — tests never write to `resources/`.
+Tests run with Pest v4 + Orchestra Testbench. `tests/TestCase.php` copies `version.json`, `changelog.json` and views into a temporary directory before each test and cleans up afterwards — tests never write to `resources/`.

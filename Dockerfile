@@ -17,7 +17,8 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
 COPY --from=vendor /app /app
 # Empty changelog and version 1.0.0, so that the server also works without a mounted project
 COPY --chown=mcp:mcp resources/.changes /project/resources/.changes
-COPY --chown=mcp:mcp resources/.version /project/resources/.version
+# Named version.yml (JSON is valid YAML), because a version.json would take precedence over a mounted version.yml
+COPY --chown=mcp:mcp resources/.version/version.json /project/resources/.version/version.yml
 WORKDIR /project
 USER mcp
 ENTRYPOINT ["php", "/app/bin/changelog-mcp"]

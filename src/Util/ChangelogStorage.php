@@ -46,12 +46,12 @@ class ChangelogStorage
      */
     public function read(): array
     {
-        $changelog = file_exists($this->path) ? $this->readFile($this->path) : '';
+        $changelog = file_exists($this->path) ? DataFile::read($this->path) : '';
         if ('' === trim($changelog)) {
             return [];
         }
 
-        $changelog = $this->decode($changelog, $this->path);
+        $changelog = DataFile::decodeJson($changelog, $this->path);
         if (!\is_array($changelog['unreleased'] ?? [])) {
             throw new \RuntimeException("Invalid changelog file {$this->path}: \"unreleased\" must be an object");
         }
@@ -220,7 +220,7 @@ class ChangelogStorage
      */
     private function readEntryFile(string $path): array
     {
-        $entry = $this->decode($this->readFile($path), $path);
+        $entry = DataFile::decodeJson(DataFile::read($path), $path);
 
         $unknown = array_diff(array_map('strval', array_keys($entry)), self::ENTRY_KEYS);
         if ([] !== $unknown) {
@@ -251,9 +251,9 @@ class ChangelogStorage
     private function createEntryFile(string $type, string $message, string $module, string $issue): string
     {
         $entry = ['type' => $type, 'module' => $module, 'message' => $message, 'issue' => $issue];
-        $json = self::encode(array_filter($entry, static fn (string $value) => '' !== $value));
+        $json = DataFile::encodeJson(array_filter($entry, static fn (string $value) => '' !== $value));
         $directory = $this->entryDirectory();
-        self::createDirectory($directory);
+        DataFile::createDirectory($directory);
 
         $parts = array_filter([gmdate('YmdHis'), self::slug($module), self::slug($type)], static fn (string $part) => '' !== $part);
         $name = implode('-', [...$parts, bin2hex(random_bytes(4))]).'.json';
@@ -298,104 +298,12 @@ class ChangelogStorage
         }
     }
 
-    private function readFile(string $path): string
-    {
-        $content = @file_get_contents($path);
-        if (false === $content) {
-            throw new \RuntimeException("Cannot read file {$path}");
-        }
-
-        return $content;
-    }
-
     /**
-     * @return array<array-key, mixed>
-     */
-    private function decode(string $json, string $path): array
-    {
-        try {
-            $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $e) {
-            throw new \RuntimeException("Invalid JSON in {$path}: ".$e->getMessage(), 0, $e);
-        }
-        // Decoded as an array, {} and [] cannot be distinguished
-        if (!\is_array($data) || !str_starts_with(ltrim($json), '{')) {
-            throw new \RuntimeException("Invalid JSON in {$path}: an object is required");
-        }
-
-        return $data;
-    }
-
-    /**
-     * @param array<array-key, mixed> $data
-     */
-    private static function encode(array $data): string
-    {
-        $json = json_encode($data, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
-
-        // PHP always indents with 4 spaces. Line breaks inside strings are encoded, so only the indentation is changed
-        return preg_replace('/^( +)\1/m', '$1', $json)."\n";
-    }
-
-    /**
-     * Writes a temporary file first, so that an error never leaves an incomplete changelog.json.
-     *
      * @param array<array-key, mixed> $changelog
      */
     private function write(array $changelog): void
     {
-        $json = self::encode($changelog);
-        clearstatcache(true, $this->path);
-        $link = is_link($this->path) ? realpath($this->path) : false;
-        $target = false === $link ? $this->path : $link;
-        self::createDirectory(\dirname($target));
-
-        $exists = file_exists($target);
-        if ($exists && !is_writable($target)) {
-            throw new \RuntimeException("Cannot write file {$this->path}");
-        }
-
-        // Without write access to the directory, only the file itself can be changed
-        if ($exists && !is_writable(\dirname($target))) {
-            $this->writeDirectly($target, $json);
-
-            return;
-        }
-
-        $temporary = $target.'.'.bin2hex(random_bytes(4)).'.tmp';
-        if (\strlen($json) !== @file_put_contents($temporary, $json)) {
-            // Never write directly here: if the disk is full, the existing file would be lost
-            @unlink($temporary);
-
-            throw new \RuntimeException("Cannot write file {$this->path}");
-        }
-
-        // Only root can create files for another user, and a file mounted into a container cannot be replaced
-        if (($exists && !self::copyOwnerAndPermissions($target, $temporary)) || !@rename($temporary, $target)) {
-            @unlink($temporary);
-            $this->writeDirectly($target, $json);
-        }
-    }
-
-    private function writeDirectly(string $target, string $json): void
-    {
-        if (\strlen($json) !== @file_put_contents($target, $json)) {
-            throw new \RuntimeException("Cannot write file {$this->path}");
-        }
-    }
-
-    private static function copyOwnerAndPermissions(string $from, string $to): bool
-    {
-        return (fileowner($from) === fileowner($to) || @chown($to, (int) fileowner($from)))
-            && (filegroup($from) === filegroup($to) || @chgrp($to, (int) filegroup($from)))
-            && @chmod($to, fileperms($from) & 0o777);
-    }
-
-    private static function createDirectory(string $directory): void
-    {
-        if (!is_dir($directory) && !@mkdir($directory, 0o777, true) && !is_dir($directory)) {
-            throw new \RuntimeException("Cannot create directory {$directory}");
-        }
+        DataFile::write($this->path, DataFile::encodeJson($changelog));
     }
 
     private static function slug(string $value): string

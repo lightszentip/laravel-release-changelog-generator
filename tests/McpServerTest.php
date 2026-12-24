@@ -27,7 +27,7 @@ class McpServerTest extends TestCase
         parent::setUp();
         $this->directory = sys_get_temp_dir().'/changelog-mcp-'.bin2hex(random_bytes(4));
         mkdir($this->directory);
-        copy(FileHandler::pathVersion(), $this->directory.'/version.yml');
+        copy(FileHandler::pathVersion(), $this->directory.'/version.json');
         file_put_contents($this->directory.'/changelog.json', self::CHANGELOG);
     }
 
@@ -114,9 +114,9 @@ class McpServerTest extends TestCase
     #[DataProvider('provideCreateReleaseMatchesArtisanCases')]
     public function testCreateReleaseMatchesArtisan(string $type, string $number, string $expected): void
     {
-        $version = "major: 1\nminor: 0\npatch: 0\nprerelease: rc\nprereleasenumber: {$number}\nbuildmetadata: null\n";
+        $version = '{"major":1,"minor":0,"patch":0,"prerelease":"rc","prereleasenumber":'.$number.',"buildmetadata":null}';
         $entry = ['type' => 'fix', 'module' => 'Water', 'message' => 'file'];
-        file_put_contents($this->directory.'/version.yml', $version);
+        file_put_contents($this->directory.'/version.json', $version);
         self::putEntryFile('1.json', $entry, $this->directory.'/unreleased');
         file_put_contents(FileHandler::pathVersion(), $version);
         self::putEntryFile('1.json', $entry);
@@ -150,7 +150,7 @@ class McpServerTest extends TestCase
 
     public function testRejectedReleasesChangeNothing(): void
     {
-        $version = file_get_contents($this->directory.'/version.yml');
+        $version = file_get_contents($this->directory.'/version.json');
         foreach ([
             '1.0.1' => '{"unreleased":{"fix":[{"message":"x"}]},"1.0.1":{"name":"Old","date":"","release":true}}',
             'No unreleased entries' => '{"unreleased":{"name":"tbd","date":"","release":false}}',
@@ -159,8 +159,51 @@ class McpServerTest extends TestCase
             $result = self::callMcp($this->directory, 'create_release', ['name' => 'x', 'type' => 'patch']);
             self::assertStringContainsString($message, $result['error']);
             self::assertSame($content, $this->content());
-            self::assertSame($version, file_get_contents($this->directory.'/version.yml'));
+            self::assertSame($version, file_get_contents($this->directory.'/version.json'));
         }
+    }
+
+    public function testYamlFileKeepsItsFormat(): void
+    {
+        unlink($this->directory.'/version.json');
+        file_put_contents($this->directory.'/version.yml', "major: 1\nminor: 0\npatch: 0\n");
+        $environment = ['VERSION_PATH' => $this->directory.'/version.yml'];
+
+        self::assertSame(['success' => true, 'version' => '1.1.0'], self::callMcp($this->directory, 'create_release', ['name' => 'x', 'type' => 'minor'], $environment));
+        self::assertSame("major: 1\nminor: 1\npatch: 0\nprereleasenumber: 0\n", file_get_contents($this->directory.'/version.yml'));
+        self::assertFileDoesNotExist($this->directory.'/version.json');
+    }
+
+    public function testDefaultPathSelectsTheVersionFile(): void
+    {
+        $directory = $this->directory.'/resources/.version';
+        mkdir($directory, 0o777, true);
+        $environment = ['VERSION_PATH' => false];
+
+        self::assertStringContainsString('version.json', self::callMcp($this->directory, 'get_version', [], $environment)['error']);
+        file_put_contents($directory.'/version.yml', "major: 1\nminor: 4\npatch: 0\n");
+        self::assertSame(['version' => '1.4.0'], self::callMcp($this->directory, 'get_version', [], $environment));
+        file_put_contents($directory.'/version.json', '{"major":2,"minor":0,"patch":0}');
+        self::assertSame(['version' => '2.0.0'], self::callMcp($this->directory, 'get_version', [], $environment));
+        self::assertSame(['success' => true, 'version' => '2.0.1'], self::callMcp($this->directory, 'create_release', ['name' => 'x', 'type' => 'patch'], $environment));
+        self::assertSame("{\n  \"major\": 2,\n  \"minor\": 0,\n  \"patch\": 1,\n  \"prereleasenumber\": 0\n}\n", file_get_contents($directory.'/version.json'));
+        self::assertSame("major: 1\nminor: 4\npatch: 0\n", file_get_contents($directory.'/version.yml'));
+    }
+
+    public function testOutdatedVersionPathIsRejected(): void
+    {
+        $version = file_get_contents($this->directory.'/version.json');
+        foreach (['missing', 'existing'] as $state) {
+            if ('existing' === $state) {
+                file_put_contents($this->directory.'/version.yml', "major: 0\nminor: 0\npatch: 0\n");
+            }
+            foreach (['get_version' => [], 'create_release' => ['name' => 'x', 'type' => 'patch']] as $tool => $arguments) {
+                $result = self::callMcp($this->directory, $tool, $arguments, ['VERSION_PATH' => $this->directory.'/version.yml']);
+                self::assertStringContainsString($this->directory.'/version.json', $result['error']);
+            }
+        }
+        self::assertSame($version, file_get_contents($this->directory.'/version.json'));
+        self::assertSame(self::CHANGELOG, $this->content());
     }
 
     private function content(): string

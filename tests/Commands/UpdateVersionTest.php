@@ -47,13 +47,9 @@ class UpdateVersionTest extends TestCase
             ->assertOk()
         ;
 
-        $actual = file_get_contents(FileHandler::pathVersion());
-        $actual = str_replace("\r", '', $actual);
-        // Remove blank lines and trim for robust comparison
-        $actual = preg_replace('/^\s*\n/m', '', $actual);
-        $expected = "label: v\nmajor: 1\nminor: 0\npatch: 0\nprerelease: rc\nprereleasenumber: 1\nbuildmetadata: null\ntimestamp:\n    date: '".date('Y-m-d H:i')."'\n    timestamp: ".time()."\n";
-        $expected = preg_replace('/^\s*\n/m', '', $expected);
-        self::assertSame(trim($expected), trim($actual));
+        $expected = "{\n  \"label\": \"v\",\n  \"major\": 1,\n  \"minor\": 0,\n  \"patch\": 0,\n  \"prerelease\": \"rc\",\n  \"prereleasenumber\": 1,\n  \"buildmetadata\": null,\n"
+            ."  \"timestamp\": {\n    \"date\": \"".date('Y-m-d H:i')."\",\n    \"timestamp\": ".time()."\n  }\n}\n";
+        self::assertSame($expected, file_get_contents(FileHandler::pathVersion()));
     }
 
     public function testHandleCommandWithJsonFlag(): void
