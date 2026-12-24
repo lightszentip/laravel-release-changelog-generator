@@ -3,6 +3,12 @@
 
 ### Bug Fixes
 
+- Find the Markdown view in new projects (#293)
+
+## [1.2.0] - 2026-12-23
+
+### Bug Fixes
+
 - Stop vimeo/psalm dev-master from crashing on PHP 8.4
 - Suppress false-positive UnusedParam/PurityAnnotation findings
 - Align test matrix with pest v5 and fix Laravel 13 tests (#284)
