@@ -15,7 +15,9 @@ jobs:
         run: |
           composer install --no-dev --optimize-autoloader --prefer-dist
       - name: Zip Folder
-        run: zip -r ${{ github.event.repository.name }}.zip . -x ".git/*" ".github/*" "phpcs.xml" ".gitignore" "phpstan-baseline.neon" "phpstan.neon.dist" ".php-cs-fixeer.cache" "renovate.json" "psalm.xml" "phpunit.xml" "..php-cs-fixer.dist.php"
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: zip -r "${REPO_NAME}.zip" . -x ".git/*" ".github/*" "phpcs.xml" ".gitignore" "phpstan-baseline.neon" "phpstan.neon.dist" ".php-cs-fixeer.cache" "renovate.json" "psalm.xml" "phpunit.xml" "..php-cs-fixer.dist.php"
 
       - name: Release
         uses: softprops/action-gh-release@v3
