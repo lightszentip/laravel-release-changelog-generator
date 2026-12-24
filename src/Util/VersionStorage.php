@@ -68,6 +68,11 @@ class VersionStorage
         }
 
         $contents = (new self($yamlPath))->read();
+        foreach (['major', 'minor', 'patch'] as $key) {
+            if (!\is_int($contents[$key])) {
+                throw new \RuntimeException("Cannot convert {$yamlPath}: \"{$key}\" has leading zeros ({$contents[$key]}), which version.json does not support. Remove them first");
+            }
+        }
         $json = new self($jsonPath);
         $json->write($contents);
         if ($json->read() !== $contents) {
@@ -91,7 +96,10 @@ class VersionStorage
         $version = self::isYaml($this->path) ? $this->parseYaml($content) : DataFile::decodeJson($content, $this->path);
 
         foreach (['major', 'minor', 'patch'] as $key) {
-            if (!\is_int($version[$key] ?? null) || $version[$key] < 0) {
+            $value = $version[$key] ?? null;
+            // parseYaml() only leaves numbers with leading zeros as strings
+            $isPadded = self::isYaml($this->path) && \is_string($value) && ctype_digit($value);
+            if (!$isPadded && (!\is_int($value) || $value < 0)) {
                 throw new \RuntimeException("Invalid version file {$this->path}: \"{$key}\" must be a non-negative integer");
             }
         }
@@ -138,10 +146,11 @@ class VersionStorage
             throw new \RuntimeException("Invalid YAML in {$this->path}: a mapping is required");
         }
 
-        // Quoted numbers were always accepted in version.yml
+        // Quoted numbers were always accepted in version.yml. Leading zeros are part of the version, for example 2024.08.01
         foreach (['major', 'minor', 'patch'] as $key) {
-            if (\is_string($version[$key] ?? null) && ctype_digit($version[$key])) {
-                $version[$key] = (int) $version[$key];
+            $value = $version[$key] ?? null;
+            if (\is_string($value) && ctype_digit($value) && (string) (int) $value === $value) {
+                $version[$key] = (int) $value;
             }
         }
 

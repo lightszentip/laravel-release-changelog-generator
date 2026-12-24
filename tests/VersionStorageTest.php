@@ -92,6 +92,28 @@ class VersionStorageTest extends TestCase
         self::assertSame([0, '1.2.3'], $this->runCommand('changelog:show-version', ['--format' => 'version']));
     }
 
+    public function testYamlFileKeepsLeadingZeros(): void
+    {
+        $yaml = self::putYamlVersion();
+        $content = "major: 2024\nminor: 08\npatch: 01\nprereleasenumber: 0\n";
+        file_put_contents($yaml, $content);
+        self::assertSame([0, '2024.08.01'], $this->runCommand('changelog:show-version', ['--format' => 'version']));
+
+        [$exitCode, $output] = $this->runCommand('changelog:convert-version');
+        self::assertSame(1, $exitCode);
+        self::assertStringContainsString('leading zeros', $output);
+        self::assertSame($content, file_get_contents($yaml));
+        self::assertSame(['.', '..', 'version.yml'], scandir(FileHandler::versionDirectory()));
+
+        self::putChangelog(self::UNRELEASED);
+        self::assertSame(0, $this->runCommand('changelog:release', ['--releasename' => 'x', '--type' => 'timestamp'])[0]);
+        self::assertArrayHasKey('2024.08.01', self::changelog());
+        self::assertSame('08', (new VersionStorage($yaml))->read()['minor']);
+
+        self::assertSame(0, $this->runCommand('changelog:update-version', ['--type' => 'patch'])[0]);
+        self::assertSame([0, '2024.08.2'], $this->runCommand('changelog:show-version', ['--format' => 'version']));
+    }
+
     public function testJsonTakesPrecedence(): void
     {
         $yaml = self::putYamlVersion('1.1.0');

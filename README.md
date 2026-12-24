@@ -185,7 +185,8 @@ php artisan changelog:convert-version
 ```
 
 Until version 1.2, the version was stored in `version.yml`. This command writes its content to `version.json` and deletes
-`version.yml`. Comments in the file are lost.
+`version.yml`. Comments in the file are lost. Versions with leading zeros, for example `2024.08.01`, are not converted, because
+`version.json` only supports integers. Remove the zeros first.
 
 `version.yml` still works, but it is deprecated and will not be supported in version 2.0. Nothing is converted automatically.
 After the conversion:

@@ -24,7 +24,7 @@ The package can now be installed with `composer require --dev`. Applications can
 
 Nothing has to be changed for the update. To convert the version file:
 
-1. Run `php artisan changelog:convert-version`. Comments in `version.yml` are lost
+1. Run `php artisan changelog:convert-version`. Comments in `version.yml` are lost. Versions with leading zeros, for example `2024.08.01`, are not converted, because `version.json` only supports integers; they keep working in `version.yml`
 2. Change `VERSION_PATH` in `.mcp.json`; the MCP server reports an outdated path as an error
 3. Change your own scripts that read `version.yml`, and commit both files
 

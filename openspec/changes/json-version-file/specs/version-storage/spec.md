@@ -18,12 +18,16 @@ The version SHALL be stored in `.version/version.json` below the directory given
 - **THEN** all commands read and write this file
 
 ### Requirement: Existing YAML files keep working
-If `version.json` does not exist and `version.yml` exists, all commands, the Blade directive and `showVersion()` SHALL use `version.yml` and keep its format. They MUST NOT convert it.
+If `version.json` does not exist and `version.yml` exists, all commands, the Blade directive and `showVersion()` SHALL use `version.yml` and keep its format. They MUST NOT convert it. Leading zeros of `major`, `minor` and `patch` SHALL be kept until the number is changed.
 
 #### Scenario: Release with a YAML file
 - **WHEN** only `version.yml` exists and `changelog:release` is executed with unreleased entries
 - **THEN** the new version is stored in `version.yml`
 - **AND** `version.json` does not exist
+
+#### Scenario: Version with leading zeros
+- **WHEN** `version.yml` contains major 2024, minor 08 and patch 01 and `changelog:show-version --format=version` is executed
+- **THEN** the output is `2024.08.01`
 
 ### Requirement: version.json takes precedence
 If both files exist, `version.json` SHALL be used and `version.yml` MUST NOT be changed.
@@ -70,6 +74,11 @@ If the version file is missing, cannot be parsed, or does not contain `major`, `
 - **WHEN** only `version.yml` exists and `changelog:convert-version` is executed
 - **THEN** `version.json` contains the same keys and values and `version.yml` does not exist
 - **AND** `changelog:show-version` displays the same version as before
+
+#### Scenario: Leading zeros
+- **WHEN** `version.yml` contains minor 08 and `changelog:convert-version` is executed
+- **THEN** the command exits with a non-zero exit code and names the leading zeros
+- **AND** `version.yml` is unchanged and `version.json` does not exist
 
 #### Scenario: Invalid YAML file
 - **WHEN** `version.yml` cannot be parsed or has no valid `major` and `changelog:convert-version` is executed
