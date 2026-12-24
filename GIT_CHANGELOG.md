@@ -1,5 +1,5 @@
 # Changelog
-## [unreleased]
+## [1.2.1] - 2026-12-24
 
 ### Bug Fixes
 
