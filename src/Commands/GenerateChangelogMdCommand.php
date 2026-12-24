@@ -11,8 +11,10 @@
 
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Commands;
 
+use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\View;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\ChangelogEntries;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
 
@@ -34,17 +36,13 @@ class GenerateChangelogMdCommand extends BaseCommand
                 File::put(FileHandler::pathChangelogMd(), '');
             }
 
-            $viewPath = Config::get('releasechangelog.markdown-view-path').\DIRECTORY_SEPARATOR.'changelog-md.blade.php';
-            if (!file_exists($viewPath)) {
-                $msg = 'Markdown view file not found: '.$viewPath;
+            $view = $this->createView(['changelog' => $changelogData]);
+            if (null === $view) {
+                $msg = 'Markdown view file not found: '.Config::get('releasechangelog.markdown-view-path').\DIRECTORY_SEPARATOR.'changelog-md.blade.php';
 
                 return $this->isJson() ? $this->errorJson($msg) : $this->failure($msg);
             }
-
-            $markdown = view(
-                Config::get('releasechangelog.markdown-view-path').\DIRECTORY_SEPARATOR.'changelog-md',
-                ['changelog' => $changelogData]
-            )->render();
+            $markdown = $view->render();
 
             // Without data, e.g. because of a wrong path, the existing history would be lost
             $current = File::get(FileHandler::pathChangelogMd());
@@ -64,5 +62,29 @@ class GenerateChangelogMdCommand extends BaseCommand
         } catch (\Exception $e) {
             return $this->isJson() ? $this->errorJson($e->getMessage()) : $this->failure('Error: '.$e->getMessage());
         }
+    }
+
+    /**
+     * Uses the view in the configured path. By default, this is the published view in resources/views
+     * or, if it was not published, the view of the package.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function createView(array $data): ?ViewContract
+    {
+        $path = rtrim((string) Config::get('releasechangelog.markdown-view-path'), '/\\');
+        $isDefault = '' === $path || '.' === $path;
+
+        $name = $isDefault ? 'changelog-md' : $path.'/changelog-md';
+        if (View::exists($name)) {
+            return View::make($name, $data);
+        }
+
+        $file = ($isDefault ? '.' : $path).\DIRECTORY_SEPARATOR.'changelog-md.blade.php';
+        if (file_exists($file)) {
+            return View::file($file, $data);
+        }
+
+        return $isDefault ? View::make('releasechangelog::changelog-md', $data) : null;
     }
 }
