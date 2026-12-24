@@ -21,25 +21,28 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 class PrereleaseVersionTest extends TestCase
 {
+    /**
+     * @param array<string, null|int> $version
+     */
     #[DataProvider('provideFirstReleaseCandidateHasNumberOneCases')]
-    public function testFirstReleaseCandidateHasNumberOne(string $line): void
+    public function testFirstReleaseCandidateHasNumberOne(array $version): void
     {
-        file_put_contents(FileHandler::pathVersion(), "major: 1\nminor: 1\npatch: 0\nprerelease: rc\n{$line}\n");
+        file_put_contents(FileHandler::pathVersion(), json_encode(['major' => 1, 'minor' => 1, 'patch' => 0, 'prerelease' => 'rc'] + $version));
         $this->releaseCandidate();
         $this->releaseCandidate();
         self::assertSame(['unreleased', '1.1.0.rc1', '1.1.0.rc2'], array_keys(self::changelog()));
     }
 
     /**
-     * @return iterable<string, array{0: string}>
+     * @return iterable<string, array{0: array<string, null|int>}>
      */
     public static function provideFirstReleaseCandidateHasNumberOneCases(): iterable
     {
-        yield 'null' => ['prereleasenumber: null'];
+        yield 'null' => [['prereleasenumber' => null]];
 
-        yield 'zero' => ['prereleasenumber: 0'];
+        yield 'zero' => [['prereleasenumber' => 0]];
 
-        yield 'missing' => ['buildmetadata: null'];
+        yield 'missing' => [['buildmetadata' => null]];
     }
 
     public function testPrereleaseOptionOnlyChangesTheDisplayedVersion(): void

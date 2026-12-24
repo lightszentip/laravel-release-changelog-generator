@@ -33,6 +33,7 @@ class UpdateVersion extends BaseCommand
         try {
             $type = trim($this->getArgument(self::$ar_type));
 
+            $this->reportOutdatedVersionFile();
             VersionUtil::updateVersionByType($type);
 
             $version = app('releasechangelog.version')->showVersion(Constants::DEFAULT_FORMAT);

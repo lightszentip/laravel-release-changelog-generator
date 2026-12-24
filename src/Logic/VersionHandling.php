@@ -12,92 +12,88 @@
 namespace Lightszentip\LaravelReleaseChangelogGenerator\Logic;
 
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
-use Symfony\Component\Yaml\Yaml;
+use Lightszentip\LaravelReleaseChangelogGenerator\Util\VersionStorage;
 
 /** @psalm-api */
 class VersionHandling
 {
     /**
-     * The parsed YAML contents from the version file.
+     * The parsed contents of the version file.
+     *
+     * @var array<string, mixed>
      */
-    protected mixed $yamlContents;
+    protected array $contents;
 
-    /**
-     * The file path to the version.yml file.
-     */
-    protected string $yamlPath;
+    protected VersionStorage $storage;
 
     /**
      * File and parsed content before the last call of save().
      *
-     * @var null|array{file: string, contents: mixed}
+     * @var null|array{file: string, contents: array<string, mixed>}
      */
     private ?array $previous = null;
 
     /**
-     * Initialize the VersionHandling instance by loading the version YAML file.
-     *
-     * Constructs the path to the version.yml file using the configured version path
-     * and loads its contents into memory for manipulation.
+     * Initialize the VersionHandling instance by loading the version file in the configured path.
      */
     public function __construct()
     {
-        $this->yamlPath = FileHandler::pathVersion();
-        $this->yamlContents = Yaml::parse(file_get_contents($this->yamlPath));
+        $this->storage = new VersionStorage(FileHandler::pathVersion());
+        $this->contents = $this->storage->read();
     }
 
     /**
-     * Increment the minor version number and save the changes to the YAML file.
+     * Increment the minor version number and save the changes to the version file.
      *
-     * Uses the VersionCalculator to increment the minor version in the YAML contents
+     * Uses the VersionCalculator to increment the minor version in the contents
      * and automatically saves the updated version with a new timestamp.
      */
     public function incrementMinor(): void
     {
-        $this->yamlContents = VersionCalculator::incrementMinor($this->yamlContents);
-        $this->saveYamlContent();
+        $this->contents = VersionCalculator::incrementMinor($this->contents);
+        $this->saveContents();
     }
 
     /**
-     * Increment the major version number and save the changes to the YAML file.
+     * Increment the major version number and save the changes to the version file.
      *
-     * Uses the VersionCalculator to increment the major version in the YAML contents
+     * Uses the VersionCalculator to increment the major version in the contents
      * and automatically saves the updated version with a new timestamp.
      */
     public function incrementMajor(): void
     {
-        $this->yamlContents = VersionCalculator::incrementMajor($this->yamlContents);
-        $this->saveYamlContent();
+        $this->contents = VersionCalculator::incrementMajor($this->contents);
+        $this->saveContents();
     }
 
     /**
-     * Increment the patch version number and save the changes to the YAML file.
+     * Increment the patch version number and save the changes to the version file.
      *
-     * Uses the VersionCalculator to increment the patch version in the YAML contents
+     * Uses the VersionCalculator to increment the patch version in the contents
      * and automatically saves the updated version with a new timestamp.
      */
     public function incrementPatch(): void
     {
-        $this->yamlContents = VersionCalculator::incrementPatch($this->yamlContents);
-        $this->saveYamlContent();
+        $this->contents = VersionCalculator::incrementPatch($this->contents);
+        $this->saveContents();
     }
 
     /**
-     * Increment the pre-release version number and save the changes to the YAML file.
+     * Increment the pre-release version number and save the changes to the version file.
      *
-     * Uses the VersionCalculator to increment the pre-release version in the YAML contents
+     * Uses the VersionCalculator to increment the pre-release version in the contents
      * and automatically saves the updated version with a new timestamp.
      */
     public function incrementPreRelease(): void
     {
-        $this->yamlContents = VersionCalculator::incrementPreRelease($this->yamlContents);
-        $this->saveYamlContent();
+        $this->contents = VersionCalculator::incrementPreRelease($this->contents);
+        $this->saveContents();
     }
 
     /**
      * Update the version to specific major, minor, and patch numbers and save the changes.
      *
-     * Uses the VersionCalculator to set the version to the specified values in the YAML contents
+     * Uses the VersionCalculator to set the version to the specified values in the contents
      * and automatically saves the updated version with a new timestamp.
      *
      * @param int $major The major version number to set
@@ -106,32 +102,32 @@ class VersionHandling
      */
     public function updateVersion(int $major, int $minor, int $patch): void
     {
-        $this->yamlContents = VersionCalculator::updateVersion($this->yamlContents, $major, $minor, $patch);
-        $this->saveYamlContent();
+        $this->contents = VersionCalculator::updateVersion($this->contents, $major, $minor, $patch);
+        $this->saveContents();
     }
 
     /**
      * Update only the timestamp in the version file without changing version numbers.
      *
-     * Saves the current YAML contents to file, which automatically updates the timestamp
+     * Saves the current contents to file, which automatically updates the timestamp
      * to the current time without modifying any version numbers.
      */
     public function updateTimestamp(): void
     {
-        $this->saveYamlContent();
+        $this->saveContents();
     }
 
     /**
-     * Get the current contents of the version YAML file.
+     * Get the current contents of the version file.
      *
-     * Returns the parsed YAML contents that are currently loaded in memory,
+     * Returns the parsed contents that are currently loaded in memory,
      * which may include any unsaved modifications.
      *
-     * @return mixed The parsed YAML contents from the version file
+     * @return mixed The parsed contents from the version file
      */
     public function getContent(): mixed
     {
-        return $this->yamlContents;
+        return $this->contents;
     }
 
     /**
@@ -154,9 +150,9 @@ class VersionHandling
      */
     public function save(array $contents): void
     {
-        $this->previous = ['file' => file_get_contents($this->yamlPath), 'contents' => $this->yamlContents];
-        $this->yamlContents = $contents;
-        $this->writeFile(Yaml::dump($contents));
+        $this->previous = ['file' => $this->storage->readRaw(), 'contents' => $this->contents];
+        $this->contents = $contents;
+        $this->storage->write($contents);
     }
 
     /**
@@ -167,28 +163,21 @@ class VersionHandling
         if (null === $this->previous) {
             return;
         }
-        $this->yamlContents = $this->previous['contents'];
+        $this->contents = $this->previous['contents'];
         $file = $this->previous['file'];
         $this->previous = null;
-        $this->writeFile($file);
+        $this->storage->writeRaw($file);
     }
 
     /**
-     * Save the current YAML contents to the version file with updated timestamp.
+     * Save the current contents to the version file with updated timestamp.
      *
-     * Updates the timestamp fields in the YAML contents with the current time
-     * and date, then writes the entire contents back to the version.yml file.
+     * Updates the timestamp fields in the contents with the current time
+     * and date, then writes the entire contents back to the version file.
      */
-    private function saveYamlContent(): void
+    private function saveContents(): void
     {
-        $this->yamlContents = self::withCurrentTimestamp($this->yamlContents);
-        $this->writeFile(Yaml::dump($this->yamlContents));
-    }
-
-    private function writeFile(string $content): void
-    {
-        if (\strlen($content) !== file_put_contents($this->yamlPath, $content)) {
-            throw new \RuntimeException("Cannot write file {$this->yamlPath}");
-        }
+        $this->contents = self::withCurrentTimestamp($this->contents);
+        $this->storage->write($this->contents);
     }
 }

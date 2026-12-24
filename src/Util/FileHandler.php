@@ -37,13 +37,18 @@ class FileHandler
     }
 
     /**
-     * Get path to version file.
+     * Get path to the version file in use: version.json, or version.yml if only this file exists.
      *
      * @psalm-api
      */
     public static function pathVersion(): string
     {
-        return Config::get('releasechangelog.version_path').\DIRECTORY_SEPARATOR.'.version'.\DIRECTORY_SEPARATOR.'version.yml';
+        return VersionStorage::resolve(self::versionDirectory());
+    }
+
+    public static function versionDirectory(): string
+    {
+        return Config::get('releasechangelog.version_path').\DIRECTORY_SEPARATOR.'.version';
     }
 
     /**

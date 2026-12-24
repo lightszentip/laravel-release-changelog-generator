@@ -97,20 +97,7 @@ class ReleaseChangelogTest extends TestCase
             ->assertFailed()
         ;
 
-        self::assertSame(
-            'label: v
-major: 1
-minor: 0
-patch: 0
-prerelease: rc
-prereleasenumber: 0
-buildmetadata:
-timestamp:
-  date:
-  timestamp:
-',
-            file_get_contents(FileHandler::pathVersion())
-        );
+        self::assertFileEquals(\dirname(__DIR__, 2).'/resources/.version/version.json', FileHandler::pathVersion());
     }
 
     public function testHandleCommandWithJsonFlag(): void

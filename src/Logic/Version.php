@@ -42,7 +42,7 @@ class Version
      * Version key in changelog.json. It always contains the prerelease part, otherwise
      * a release candidate and the final version would have the same key.
      *
-     * @param array<string, mixed> $version content of version.yml
+     * @param array<string, mixed> $version content of the version file
      */
     public function changelogKey(array $version, string $format = 'changelogversion'): string
     {

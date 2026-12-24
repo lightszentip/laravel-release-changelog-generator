@@ -14,6 +14,7 @@ namespace Lightszentip\LaravelReleaseChangelogGenerator\Tests;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Lightszentip\LaravelReleaseChangelogGenerator\ServiceProvider;
+use Lightszentip\LaravelReleaseChangelogGenerator\Util\Constants;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\FileHandler;
 use Orchestra\Testbench\TestCase as Orchestra;
 use Symfony\Component\Process\Process;
@@ -70,6 +71,20 @@ class TestCase extends Orchestra
     }
 
     /**
+     * Replaces version.json with the deprecated version.yml.
+     */
+    protected static function putYamlVersion(string $version = '1.0.0'): string
+    {
+        [$major, $minor, $patch] = explode('.', $version);
+        $directory = FileHandler::versionDirectory();
+        (new Filesystem())->delete($directory.'/version.json');
+        file_put_contents($directory.'/version.yml', "# Comment\nlabel: v\nmajor: {$major}\nminor: {$minor}\npatch: {$patch}\nprerelease: rc\nprereleasenumber: 0\nbuildmetadata:\ntimestamp:\n  date:\n  timestamp:\n");
+        app()->forgetInstance(Constants::APP_VERSION_HANDLING);
+
+        return $directory.'/version.yml';
+    }
+
+    /**
      * @return array<string, mixed>
      */
     protected static function changelog(): array
@@ -115,7 +130,7 @@ class TestCase extends Orchestra
             $directory,
             $environment + [
                 'CHANGELOG_PATH' => $directory.'/changelog.json',
-                'VERSION_PATH' => $directory.'/version.yml',
+                'VERSION_PATH' => $directory.'/version.json',
                 'CHANGELOG_UNRELEASED_MODE' => false,
                 'CHANGELOG_ALLOWED_TYPES' => false,
             ],
@@ -156,7 +171,7 @@ class TestCase extends Orchestra
             resource_path('views'.\DIRECTORY_SEPARATOR.'changelog-md.blade.php')
         );
 
-        // version.yml
+        // version.json
         if (file_exists(resource_path('.version'))) {
             array_map('unlink', glob(resource_path('.version').\DIRECTORY_SEPARATOR.'*.*'));
             rmdir(resource_path('.version'));
@@ -164,8 +179,8 @@ class TestCase extends Orchestra
         mkdir(resource_path('.version'));
 
         copy(
-            __DIR__.''.\DIRECTORY_SEPARATOR.'..'.\DIRECTORY_SEPARATOR.'resources'.\DIRECTORY_SEPARATOR.'.version'.\DIRECTORY_SEPARATOR.'version.yml',
-            resource_path('.version'.\DIRECTORY_SEPARATOR.'version.yml')
+            __DIR__.''.\DIRECTORY_SEPARATOR.'..'.\DIRECTORY_SEPARATOR.'resources'.\DIRECTORY_SEPARATOR.'.version'.\DIRECTORY_SEPARATOR.'version.json',
+            resource_path('.version'.\DIRECTORY_SEPARATOR.'version.json')
         );
 
         return [

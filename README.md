@@ -28,12 +28,12 @@ php artisan changelog:generate-md
 ## Features
 
 - **Deterministic releases**: a release moves exactly the collected entries to a new version. Existing versions are never overwritten.
-- **Version management**: semantic versioning with major, minor, patch and release candidates in `version.yml`.
+- **Version management**: semantic versioning with major, minor, patch and release candidates in `version.json`.
 - **Ready for AI agents**: an [MCP server](#mcp-server) for Claude Code, Cursor and other tools.
 - **Ready for pipelines**: every command supports [`--json`](#json-output), and `changelog:suggest-release` suggests the next version type.
 - **Single file or one file per entry**: keep all entries in one `changelog.json`, or store [each entry in its own file](#one-file-per-entry) to avoid merge conflicts.
 - **Modules**: group entries by the modules of your application.
-- **Use it anywhere**: JSON for your application, `CHANGELOG.md` for your repository and a [Blade directive](#version-in-your-application) for the current version.
+- **Use it anywhere**: JSON for your application, `CHANGELOG.md` for your repository and a [Blade directive](#show-version-and-changelog-in-your-application) for the current version.
 
 ## Commands
 
@@ -48,14 +48,19 @@ php artisan changelog:generate-md
 | [`changelog:generate-md`](#changeloggenerate-md) | Update `CHANGELOG.md` |
 | [`changelog:show-version`](#changelogshow-version) | Show the current version |
 | [`changelog:update-version`](#changelogupdate-version) | Change the version without a release |
+| [`changelog:convert-version`](#changelogconvert-version) | Convert the old `version.yml` to `version.json` |
 
 ## Installation
 
 You can install the package via Composer:
 
 ```bash
-composer require lightszentip/laravel-release-changelog-generator
+composer require --dev lightszentip/laravel-release-changelog-generator
 ```
+
+The package is only needed during development. Your application can [show the version and the changelog](#show-version-and-changelog-in-your-application)
+in production without it. Install it without `--dev` only if you use `@releasechangelog` or `showVersion()` in your application,
+or if you run the commands in production.
 
 Please publish the necessary files with:
 
@@ -63,6 +68,8 @@ Please publish the necessary files with:
 php artisan vendor:publish --provider="Lightszentip\LaravelReleaseChangelogGenerator\ServiceProvider"
 php artisan vendor:publish --tag=resources
 ```
+
+Do not use `--force` with the tag `resources` in an existing project, because it replaces your changelog and your version.
 
 ## Version Compatibility
 
@@ -131,7 +138,7 @@ entries always give the same suggestion. Entries inside modules count as well.
 php artisan changelog:release --releasename="My First Release" --type=patch
 ```
 
-This increases the version in `version.yml` and moves all unreleased entries to a new release in `changelog.json`.
+This increases the version in `version.json` and moves all unreleased entries to a new release in `changelog.json`.
 
 Types: `patch` (default), `minor`, `major`, `rc`, `timestamp` (keeps the version number)
 
@@ -170,6 +177,24 @@ php artisan changelog:update-version --type=patch
 ```
 
 Types: `patch`, `minor`, `major`, `rc`, `timestamp`
+
+### `changelog:convert-version`
+
+```shell
+php artisan changelog:convert-version
+```
+
+Until version 1.2, the version was stored in `version.yml`. This command writes its content to `version.json` and deletes
+`version.yml`. Comments in the file are lost.
+
+`version.yml` still works, but it is deprecated and will not be supported in version 2.0. Nothing is converted automatically.
+After the conversion:
+
+- change `VERSION_PATH` in `.mcp.json`, if you use the MCP server
+- change your own scripts that read `version.yml`
+- commit both files
+
+If both files exist, `version.json` is used.
 
 ## AI Agents and Pipelines
 
@@ -211,7 +236,7 @@ The package ships a standalone MCP server that AI tools (Claude, Cursor, etc.) c
          "command": "vendor/bin/changelog-mcp",
          "env": {
            "CHANGELOG_PATH": "resources/.changes/changelog.json",
-           "VERSION_PATH":   "resources/.version/version.yml",
+           "VERSION_PATH":   "resources/.version/version.json",
            "CHANGELOG_UNRELEASED_MODE": "single",
            "CHANGELOG_ALLOWED_TYPES": ""
          }
@@ -219,6 +244,8 @@ The package ships a standalone MCP server that AI tools (Claude, Cursor, etc.) c
      }
    }
    ```
+
+Without `VERSION_PATH`, the server uses `resources/.version/version.json`, or `version.yml` if only this file exists.
 
 The server does not read the Laravel config. If you change `unreleased_mode` or `allowed_types`, set the same values here:
 
@@ -318,24 +345,90 @@ Set `prerelease` to `false` to remove the "rc" part from displayed versions: the
 `changelog:show-version`. The version in `changelog.json` always contains it, otherwise a release candidate and the final
 version would have the same key.
 
-To use another pre-release name as 'rc', change it on version.yml direct.
+To use another pre-release name than `rc`, change `prerelease` directly in `version.json`.
 
-## Version in Your Application
+## Show Version and Changelog in Your Application
 
-### Blade
+### Without the Package in Production
+
+`version.json` and `changelog.json` belong to your application, and Laravel can read both without this package. Version:
+
+```blade
+@php
+    $version = \Illuminate\Support\Facades\File::json(resource_path('.version/version.json'));
+@endphp
+
+{{ $version['major'] }}.{{ $version['minor'] }}.{{ $version['patch'] }}
+```
+
+Changelog with all releases, newest first:
+
+```blade
+@php
+    $releases = \Illuminate\Support\Facades\File::json(resource_path('.changes/changelog.json')) ?? [];
+    unset($releases['unreleased']);
+    uksort($releases, fn ($a, $b) => version_compare($b, $a));
+@endphp
+
+@foreach ($releases as $version => $release)
+    <h2>{{ $version }} – {{ $release['name'] }}</h2>
+    <p>{{ $release['date'] }}</p>
+
+    {{-- Entries without a module first, then the entries of each module --}}
+    @foreach ([$release, ...array_map(fn ($name, $module) => ['name' => $name, ...$module], array_keys($release['modules'] ?? []), $release['modules'] ?? [])] as $group)
+        @unless ($loop->first)
+            <h3>{{ $group['name'] }}</h3>
+        @endunless
+
+        @foreach ($group as $type => $entries)
+            @if (is_array($entries) && $type !== 'modules' && $entries !== [])
+                <h4>{{ ucfirst($type) }}</h4>
+                <ul>
+                    @foreach ($entries as $entry)
+                        <li>{{ $entry['message'] }}</li>
+                    @endforeach
+                </ul>
+            @endif
+        @endforeach
+    @endforeach
+@endforeach
+```
+
+Both examples read the default directory `resources`. If you changed `path` or `version_path`, change the paths as well.
+
+### Move an Existing Application to `--dev`
+
+1. Run `php artisan changelog:convert-version` if the project still uses `version.yml`.
+2. Replace `@releasechangelog` and `app('releasechangelog.version')` with the example above. Without the package, Blade
+   shows `@releasechangelog` as text, and `app('releasechangelog.version')` fails.
+3. Move the package to the development dependencies:
+   ```shell
+   composer remove lightszentip/laravel-release-changelog-generator
+   composer require --dev lightszentip/laravel-release-changelog-generator
+   ```
+4. Run `composer install --no-dev` when you build the application for production. Do not copy `bootstrap/cache/packages.php`
+   from your computer, because it can still contain the service provider of the package.
+5. Run `php artisan view:clear` after the deployment, so that no old compiled view uses the package.
+
+A published `config/releasechangelog.php` can stay in the application.
+
+To go back to a version of the package before 1.3, restore `version.yml` from Git and set the current version in it.
+
+### With the Package
+
+The following ways need the package in production, so install it without `--dev`.
 
 ```php
 @releasechangelog
 ```
 
-To get a special format for the version, you find in the 'releasechangelog.php' in the config dir the item '
-version_formats'. You can add new formats and/or change the existing ones. To use it:
+To get a special format for the version, add or change an entry of `version_formats` in `config/releasechangelog.php`:
 
 ```php
 @releasechangelog('full')
 ```
 
-### Code
+In PHP code:
 
 ```php
 app('releasechangelog.version')->showVersion($format)
@@ -343,19 +436,22 @@ app('releasechangelog.version')->showVersion($format)
 
 ## Example Files
 
-### version.yml
+### version.json
 
-```
-label: v
-major: 1
-minor: 0
-patch: 1
-prerelease: rc
-prereleasenumber: 0
-buildmetadata: null
-timestamp:
-    date: null
-    timestamp: null
+```json
+{
+  "label": "v",
+  "major": 1,
+  "minor": 0,
+  "patch": 0,
+  "prerelease": "rc",
+  "prereleasenumber": 0,
+  "buildmetadata": null,
+  "timestamp": {
+    "date": null,
+    "timestamp": null
+  }
+}
 ```
 
 ### changelog.json

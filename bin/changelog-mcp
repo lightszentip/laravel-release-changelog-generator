@@ -16,12 +16,11 @@ foreach ($autoloadCandidates as $candidate) {
 use Lightszentip\LaravelReleaseChangelogGenerator\Logic\VersionCalculator;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\ChangelogEntries;
 use Lightszentip\LaravelReleaseChangelogGenerator\Util\ChangelogStorage;
-use Symfony\Component\Yaml\Yaml;
+use Lightszentip\LaravelReleaseChangelogGenerator\Util\VersionStorage;
 
 // ─── Configuration ────────────────────────────────────────────────────────────
 
 $changelogPath = getenv('CHANGELOG_PATH') ?: 'resources' . DIRECTORY_SEPARATOR . '.changes' . DIRECTORY_SEPARATOR . 'changelog.json';
-$versionPath   = getenv('VERSION_PATH')   ?: 'resources' . DIRECTORY_SEPARATOR . '.version'  . DIRECTORY_SEPARATOR . 'version.yml';
 
 $allowedTypes = array_values(array_filter(array_map('trim', explode(',', getenv('CHANGELOG_ALLOWED_TYPES') ?: '')), static fn (string $type) => $type !== ''));
 $storage      = new ChangelogStorage($changelogPath, getenv('CHANGELOG_UNRELEASED_MODE') ?: ChangelogStorage::MODE_SINGLE, $allowedTypes);
@@ -54,7 +53,7 @@ function toolDefinitions(): array
         ],
         [
             'name'        => 'get_version',
-            'description' => 'Return the current version from version.yml',
+            'description' => 'Return the current version from the version file',
             'inputSchema' => [
                 'type'       => 'object',
                 'properties' => [
@@ -92,19 +91,20 @@ function toolDefinitions(): array
 
 // ─── Version Helpers ──────────────────────────────────────────────────────────
 
-function readVersion(string $path): array
+// Called for each request, because the project can be converted while the server is running
+function versionStorage(): VersionStorage
 {
-    if (!file_exists($path)) {
-        throw new RuntimeException("version.yml not found at: {$path}");
+    $path = getenv('VERSION_PATH');
+    if ($path === false || $path === '') {
+        return new VersionStorage(VersionStorage::resolve('resources' . DIRECTORY_SEPARATOR . '.version'));
     }
-    return Yaml::parseFile($path);
-}
 
-function writeVersion(string $path, string $content): void
-{
-    if (@file_put_contents($path, $content) !== strlen($content)) {
-        throw new RuntimeException("Cannot write file {$path}");
+    $jsonPath = dirname($path) . DIRECTORY_SEPARATOR . VersionStorage::JSON_FILE;
+    if (VersionStorage::isYaml($path) && file_exists($jsonPath)) {
+        throw new RuntimeException("VERSION_PATH is outdated: {$path} was replaced by {$jsonPath}, change it in the configuration of the MCP server");
     }
+
+    return new VersionStorage($path);
 }
 
 function formatVersion(array $v, string $format = 'version'): string
@@ -145,14 +145,13 @@ function toolAddEntry(array $args, ChangelogStorage $storage): array
     return ['success' => true] + ($file === null ? [] : ['file' => $file]);
 }
 
-function toolGetVersion(array $args, string $versionPath): array
+function toolGetVersion(array $args): array
 {
     $format = $args['format'] ?? 'version';
-    $v = readVersion($versionPath);
-    return ['version' => formatVersion($v, $format)];
+    return ['version' => formatVersion(versionStorage()->read(), $format)];
 }
 
-function toolCreateRelease(array $args, ChangelogStorage $storage, string $versionPath): array
+function toolCreateRelease(array $args, ChangelogStorage $storage): array
 {
     $name = $args['name'] ?? '';
     $type = $args['type'] ?? '';
@@ -165,15 +164,16 @@ function toolCreateRelease(array $args, ChangelogStorage $storage, string $versi
         throw new InvalidArgumentException('type must be one of: patch, minor, major, rc');
     }
 
-    $version    = VersionCalculator::incrementByType(readVersion($versionPath), $type);
-    $previous   = file_get_contents($versionPath);
-    $versionKey = formatVersion($version, 'changelogversion');
+    $versionStorage = versionStorage();
+    $version        = VersionCalculator::incrementByType($versionStorage->read(), $type);
+    $previous       = $versionStorage->readRaw();
+    $versionKey     = formatVersion($version, 'changelogversion');
 
     $storage->release(
         $name,
         $versionKey,
-        static fn () => writeVersion($versionPath, Yaml::dump($version, 4)),
-        static fn () => writeVersion($versionPath, $previous)
+        static fn () => $versionStorage->write($version),
+        static fn () => $versionStorage->writeRaw($previous)
     );
 
     return ['success' => true, 'version' => $versionKey];
@@ -200,7 +200,7 @@ function mcpTextContent(mixed $data): array
     ];
 }
 
-function handleRequest(array $request, ChangelogStorage $storage, string $versionPath): ?array
+function handleRequest(array $request, ChangelogStorage $storage): ?array
 {
     $id     = $request['id'] ?? null;
     $method = $request['method'] ?? '';
@@ -233,9 +233,9 @@ function handleRequest(array $request, ChangelogStorage $storage, string $versio
                 $toolResult = match ($toolName) {
                     'add_entry'      => toolAddEntry($toolArgs, $storage),
                     'get_unreleased' => $storage->readUnreleased(),
-                    'get_version'    => toolGetVersion($toolArgs, $versionPath),
+                    'get_version'    => toolGetVersion($toolArgs),
                     'list_releases'  => ChangelogEntries::releases($storage->read()),
-                    'create_release' => toolCreateRelease($toolArgs, $storage, $versionPath),
+                    'create_release' => toolCreateRelease($toolArgs, $storage),
                     default          => throw new InvalidArgumentException("Unknown tool: {$toolName}"),
                 };
 
@@ -271,7 +271,7 @@ while (($line = fgets(STDIN)) !== false) {
         continue;
     }
 
-    $response = handleRequest($request, $storage, $versionPath);
+    $response = handleRequest($request, $storage);
     if ($response !== null) {
         echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
         flush();
