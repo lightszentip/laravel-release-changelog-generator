@@ -25,6 +25,8 @@ class TestCase extends Orchestra
         parent::setUp();
         // Written by changelog:generate-md in other tests
         (new Filesystem())->delete(FileHandler::pathChangelogMd());
+        // Laravel does not recompile a view that was changed in the same second
+        $this->artisan('view:clear');
     }
 
     public function getEnvironmentSetUp($app): void {}
@@ -129,10 +131,6 @@ class TestCase extends Orchestra
 
     protected function getPackageProviders($app): array
     {
-        copy(
-            __DIR__.\DIRECTORY_SEPARATOR.'..'.\DIRECTORY_SEPARATOR.'resources'.\DIRECTORY_SEPARATOR.'views'.\DIRECTORY_SEPARATOR.'changelog-md.blade.php',
-            'changelog-md.blade.php'
-        );
         // changelog.json
         if (file_exists(resource_path('.changes'))) {
             (new Filesystem())->deleteDirectory(resource_path('.changes'));

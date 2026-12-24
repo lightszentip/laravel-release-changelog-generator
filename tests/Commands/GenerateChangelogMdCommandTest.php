@@ -25,14 +25,6 @@ class GenerateChangelogMdCommandTest extends TestCase
         file_put_contents(FileHandler::pathChangelog(), '{"unreleased":{"name":"tbd","date":"","release":false,"feat":[{"message":"first impl"}]}}');
     }
 
-    protected function tearDown(): void
-    {
-        parent::tearDown();
-        if (file_exists('changelog-md.blade.php')) {
-            File::delete('changelog-md.blade.php');
-        }
-    }
-
     public function testHandleCommand(): void
     {
         $this->withoutMockingConsoleOutput()
@@ -69,10 +61,44 @@ class GenerateChangelogMdCommandTest extends TestCase
         $this->compare_template($result);
     }
 
-    public function handle_command_with_custom_view_path(): void
+    public function testMissingCustomViewIsReported(): void
     {
         Config::set('releasechangelog.markdown-view-path', 'abc');
-        $this->artisan('changelog:generate-md')->assertFailed();
+        [$exitCode, $output] = $this->runCommand('changelog:generate-md');
+        self::assertSame(1, $exitCode);
+        self::assertStringContainsString('abc', $output);
+    }
+
+    public function testPublishedViewIsUsedByDefault(): void
+    {
+        File::put(resource_path('views/changelog-md.blade.php'), 'published');
+        self::assertSame('published', $this->generate());
+    }
+
+    public function testViewOfThePackageIsUsedIfNoneIsPublished(): void
+    {
+        $published = $this->generate();
+        File::delete(resource_path('views/changelog-md.blade.php'));
+        File::delete(FileHandler::pathChangelogMd());
+        self::assertSame($published, $this->generate());
+    }
+
+    public function testCustomViewPath(): void
+    {
+        File::ensureDirectoryExists(resource_path('templates'));
+        File::put(resource_path('templates/changelog-md.blade.php'), 'custom');
+        File::ensureDirectoryExists(resource_path('views/sub'));
+        File::put(resource_path('views/sub/changelog-md.blade.php'), 'view name');
+
+        try {
+            Config::set('releasechangelog.markdown-view-path', resource_path('templates'));
+            self::assertSame('custom', $this->generate());
+            Config::set('releasechangelog.markdown-view-path', 'sub');
+            self::assertSame('view name', $this->generate());
+        } finally {
+            File::deleteDirectory(resource_path('templates'));
+            File::deleteDirectory(resource_path('views/sub'));
+        }
     }
 
     public function testHandleCommandWithGenerateCorrectFile(): void
@@ -156,6 +182,14 @@ class GenerateChangelogMdCommandTest extends TestCase
         $result = str_replace("\r", '', $result);
         $expected = file_get_contents(__DIR__.'/changelog-md.blade.modules.expected');
         self::assertSame(trim($expected), trim($result));
+    }
+
+    private function generate(): string
+    {
+        [$exitCode, $output] = $this->runCommand('changelog:generate-md');
+        self::assertSame(0, $exitCode, $output);
+
+        return File::get(FileHandler::pathChangelogMd());
     }
 
     private function compare_template(string $result): void

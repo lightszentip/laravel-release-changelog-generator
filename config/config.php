@@ -46,5 +46,6 @@ return [
 
     'markdown-path' => base_path(),
 
+    // Directory with a custom changelog-md.blade.php, '.' uses the published view in resources/views or the view of the package
     'markdown-view-path' => '.'.DIRECTORY_SEPARATOR,
 ];
