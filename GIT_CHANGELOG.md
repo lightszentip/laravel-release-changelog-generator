@@ -5,6 +5,10 @@
 
 - Find the Markdown view in new projects (#293)
 
+### Miscellaneous Tasks
+
+- Remove release notes file for 1.2.0 (#292)
+
 ## [1.2.0] - 2026-12-23
 
 ### Bug Fixes
