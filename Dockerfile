@@ -9,7 +9,7 @@ COPY bin bin
 COPY src src
 RUN composer dump-autoload --no-dev --no-scripts --classmap-authoritative
 
-FROM php:8.4-cli-alpine
+FROM php:8.6-cli-alpine
 # PHP messages must go to stderr, because stdout is reserved for the MCP protocol
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && echo 'display_errors = stderr' > "$PHP_INI_DIR/conf.d/mcp.ini" \
