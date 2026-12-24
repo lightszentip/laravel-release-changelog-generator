@@ -23,6 +23,8 @@ php artisan changelog:release --releasename="Spring Release" --type=minor
 php artisan changelog:generate-md
 ```
 
+![Two entries are added, released as version 1.1.0 and written to CHANGELOG.md](https://raw.githubusercontent.com/lightszentip/laravel-release-changelog-generator/main/art/demo.gif)
+
 ## Features
 
 - **Deterministic releases**: a release moves exactly the collected entries to a new version. Existing versions are never overwritten.
@@ -149,6 +151,10 @@ This updates the `CHANGELOG.md` file in the root of your project.
 ```shell
 php artisan changelog:generate-md
 ```
+
+To change the layout, edit the published view `resources/views/changelog-md.blade.php`. If you did not publish it, the command
+uses the view of the package. To use a `changelog-md.blade.php` in another directory, set `markdown-view-path` in
+`config/releasechangelog.php`, for example to `resource_path('templates')`.
 
 ### `changelog:show-version`
 
