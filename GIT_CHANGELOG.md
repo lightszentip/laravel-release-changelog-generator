@@ -1,4 +1,10 @@
 # Changelog
+## [unreleased]
+
+### Ci
+
+- Restrict quality-check token and avoid shell expansion in release (#295)
+
 ## [1.2.1] - 2026-12-24
 
 ### Bug Fixes
