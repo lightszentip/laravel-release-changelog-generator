@@ -2,6 +2,31 @@
 
 All notable changes to `laravel-release-changelog-generator` will be documented in this file
 
+## 🏔️ 1.2.1 Folgefonna - 2026-12-24
+
+### 🐛 Fixes
+
+- `changelog:generate-md` works in new projects again. It failed with `Markdown view file not found`, because it did not find the published view in `resources/views`.
+- If no view was published, the command uses the view of the package.
+- `markdown-view-path` also accepts a directory outside `resources/views`, for example `resource_path('templates')`.
+
+### 📖 Documentation
+
+- The [README](https://github.com/lightszentip/laravel-release-changelog-generator#readme) shows a short demo and explains how to change the layout of `CHANGELOG.md`.
+
+### ⬆️ Upgrade
+
+No changes are required. If you copied `changelog-md.blade.php` to the root of your project as a workaround, you can delete it there. The view in `resources/views` is used, as before.
+
+If you upgrade from 1.1.0, please read the [upgrade notes for 1.2.0](https://github.com/lightszentip/laravel-release-changelog-generator/releases/tag/1.2.0).
+
+### 📦 Pull Requests
+
+- Find the Markdown view in new projects (#293)
+- Remove release notes file for 1.2.0 (#292)
+
+**Full Changelog**: https://github.com/lightszentip/laravel-release-changelog-generator/compare/1.2.0...1.2.1
+
 ## 🏔️ 1.2.0 Folgefonna - 2026-12-23
 
 **A deterministic changelog for Laravel, ready for AI agents.** This release avoids merge conflicts in your changelog, makes releases safer and lets every MCP client connect.
